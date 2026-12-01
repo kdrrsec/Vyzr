@@ -12,6 +12,9 @@ type CustomizerState = {
   setup: CustomizerSetupId | null;
   singleSide: SingleSide;
   uploads: SlotUploads;
+  /** Which zone the 3D viewer's camera is aimed at and the design panel edits. */
+  activeSlot: VisorSlotId;
+  setActiveSlot: (slot: VisorSlotId) => void;
   setSetup: (setup: CustomizerSetupId) => void;
   setSingleSide: (side: SingleSide) => void;
   setSlotUpload: (slot: VisorSlotId, dataUrl: string | null) => void;
@@ -25,11 +28,13 @@ const initial = {
   singleSide: "left" as SingleSide,
   uploads: { ...emptyUploads },
   transforms: freshTransforms(),
+  activeSlot: "left" as VisorSlotId,
 };
 
 export const useCustomizerStore = create<CustomizerState>((set) => ({
   ...initial,
   setTransform: (slot, patch) => set((s) => ({ transforms: { ...s.transforms, [slot]: { ...s.transforms[slot], ...patch } } })),
+  setActiveSlot: (activeSlot) => set({ activeSlot }),
   setSetup: (setup) =>
     set((s) => {
       const allowed = new Set(slotsForSetup(setup, s.singleSide));
@@ -37,7 +42,8 @@ export const useCustomizerStore = create<CustomizerState>((set) => ({
       (["left", "right", "top"] as const).forEach((slot) => {
         if (!allowed.has(slot)) uploads[slot] = null;
       });
-      return { setup, uploads };
+      const activeSlot = allowed.has(s.activeSlot) ? s.activeSlot : slotsForSetup(setup, s.singleSide)[0];
+      return { setup, uploads, activeSlot };
     }),
   setSingleSide: (singleSide) =>
     set((s) => {
@@ -46,7 +52,7 @@ export const useCustomizerStore = create<CustomizerState>((set) => ({
       if (s.setup === "single") {
         uploads[s.singleSide] = null;
       }
-      return { singleSide, uploads };
+      return { singleSide, uploads, activeSlot: s.setup === "single" ? singleSide : s.activeSlot };
     }),
   setSlotUpload: (slot, dataUrl) =>
     set((s) => ({

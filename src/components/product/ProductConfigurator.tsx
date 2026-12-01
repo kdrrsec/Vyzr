@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendlyInlineWidget } from "@/components/product/CalendlyInlineWidget";
 import { CheckoutButton } from "@/components/product/CheckoutButton";
-import { DesignPicker } from "@/components/product/DesignPicker";
+import { CustomVisorConfigurator } from "@/components/product/CustomVisorConfigurator";
 import { OrderPriceBreakdown } from "@/components/product/OrderPriceBreakdown";
 import { ProductDescription } from "@/components/product/ProductDescription";
 import { ProductHeroImage } from "@/components/product/ProductHeroImage";
@@ -254,6 +254,47 @@ export function ProductConfigurator({
 
   const checkoutDisabledForCalendly = isDropoff && !!calendlyUrl && !calendlyBooked;
 
+  if (isCustomUpload) {
+    return (
+      <div>
+        <CustomVisorConfigurator
+          title={product.title}
+          price={price}
+          engravingPrice={engravingPrice}
+          fulfillment={fulfillment}
+          onFulfillmentChange={onFulfillmentChange}
+          selectedVisorId={selectedVisorId}
+          onSelectedVisorIdChange={setSelectedVisorId}
+          designUploadConfigured={designUploadConfigured}
+          calendlySlot={calendlySlot}
+          bagHint={t("bagHint")}
+          pricePickSetupHint={t("pricePickSetup")}
+          checkoutSlot={
+            variant ? (
+              <CheckoutButton
+                variantId={variant.id}
+                resolveLineAttributes={resolveCustomLineAttributes}
+                extraCartLines={extraCartLines}
+                applyVyzrSuppliesDiscount={applyVyzrSuppliesDiscount}
+                isDropoff={isDropoff}
+                disabled={
+                  !customUploadReady ||
+                  !fulfillmentReady ||
+                  !designUploadConfigured ||
+                  checkoutDisabledForCalendly
+                }
+                sentenceCase
+              >
+                {tc("addToCartLong")}
+              </CheckoutButton>
+            ) : null
+          }
+        />
+        <ProductPageTrust tinted={false} />
+      </div>
+    );
+  }
+
   return (
     <div>
     <section className="bg-background py-14">
@@ -278,67 +319,28 @@ export function ProductConfigurator({
             ) : (
               <p className="text-2xl font-light text-foreground">{price}</p>
             )}
-            {isCustomUpload && !setup ? (
-              <p className="mt-2 max-w-md text-xs leading-relaxed text-muted">
-                {t("pricePickSetup")}
-              </p>
+          </div>
+
+          <div className="mt-8 space-y-0">
+            <VisorFulfillmentPicker value={fulfillment} onChange={onFulfillmentChange} />
+            <VisorSelectField
+              value={selectedVisorId}
+              onChange={setSelectedVisorId}
+              mode={fulfillment === "vyzr_supplies_visor" ? "supply" : "own"}
+              disclaimer={
+                fulfillment === "vyzr_supplies_visor" ? t("wrongVisorDisclaimer") : null
+              }
+            />
+            {calendlySlot}
+            {product.description?.trim() ? (
+              <div className="border-t border-black/10 dark:border-white/10 pt-8">
+                <ProductDescription html={product.description} />
+              </div>
             ) : null}
           </div>
 
-          {isStandard ? (
-            <div className="mt-8 space-y-0">
-              <VisorFulfillmentPicker value={fulfillment} onChange={onFulfillmentChange} />
-              <VisorSelectField
-                value={selectedVisorId}
-                onChange={setSelectedVisorId}
-                mode={fulfillment === "vyzr_supplies_visor" ? "supply" : "own"}
-                disclaimer={
-                  fulfillment === "vyzr_supplies_visor" ? t("wrongVisorDisclaimer") : null
-                }
-              />
-              {calendlySlot}
-              {product.description?.trim() ? (
-                <div className="border-t border-black/10 dark:border-white/10 pt-8">
-                  <ProductDescription html={product.description} />
-                </div>
-              ) : null}
-            </div>
-          ) : (
-            <ul className="mt-8 space-y-3 text-sm text-muted">
-              <li className="flex gap-3">
-                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                {t("bullet1")}
-              </li>
-              <li className="flex gap-3">
-                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                {t("bullet2")}
-              </li>
-              <li className="flex gap-3">
-                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                {t("bullet3")}
-              </li>
-              <li className="flex gap-3">
-                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                {t("bullet4")}
-              </li>
-            </ul>
-          )}
-
           <div className="mt-10">
-            {isCustomUpload ? (
-              <button
-                type="button"
-                onClick={() => {
-                  document.getElementById("customizer-section")?.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start",
-                  });
-                }}
-                className="btn-accent w-full px-6 py-4 text-center text-sm font-semibold uppercase tracking-[0.16em]"
-              >
-                {t("goToCustomizer")}
-              </button>
-            ) : variant ? (
+            {variant ? (
               <CheckoutButton
                 variantId={variant.id}
                 lineAttributes={lineAttributes}
@@ -352,10 +354,10 @@ export function ProductConfigurator({
             )}
           </div>
 
-          {isStandard && !fulfillmentReady ? (
+          {!fulfillmentReady ? (
             <p className="mt-3 text-xs text-muted">{t("visorSelectRequired")}</p>
           ) : null}
-          {isStandard && fulfillmentReady && checkoutDisabledForCalendly ? (
+          {fulfillmentReady && checkoutDisabledForCalendly ? (
             <p className="mt-3 text-xs text-muted">{t("calendlyRequired")}</p>
           ) : null}
 
@@ -365,43 +367,7 @@ export function ProductConfigurator({
       </div>
     </section>
 
-      {isCustomUpload ? (
-        <section id="customizer-section" className="scroll-mt-28 bg-black/[0.02] dark:bg-white/[0.02] py-16 md:py-20">
-          <div className="mx-auto max-w-6xl px-4 md:px-6">
-            <DesignPicker
-              fulfillment={fulfillment}
-              onFulfillmentChange={onFulfillmentChange}
-              selectedVisorId={selectedVisorId}
-              onSelectedVisorIdChange={setSelectedVisorId}
-              engravingPrice={engravingPrice}
-              designUploadConfigured={designUploadConfigured}
-              calendlySlot={calendlySlot}
-              checkoutSlot={
-                variant ? (
-                  <CheckoutButton
-                    variantId={variant.id}
-                    resolveLineAttributes={resolveCustomLineAttributes}
-                    extraCartLines={extraCartLines}
-                    applyVyzrSuppliesDiscount={applyVyzrSuppliesDiscount}
-                    isDropoff={isDropoff}
-                    disabled={
-                      !customUploadReady ||
-                      !fulfillmentReady ||
-                      !designUploadConfigured ||
-                      checkoutDisabledForCalendly
-                    }
-                    sentenceCase
-                  >
-                    {tc("addToCartLong")}
-                  </CheckoutButton>
-                ) : null
-              }
-            />
-          </div>
-        </section>
-      ) : null}
-
-      <ProductPageTrust tinted={!isCustomUpload} />
+      <ProductPageTrust tinted={false} />
     </div>
   );
 }
