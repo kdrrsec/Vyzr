@@ -44,6 +44,7 @@ type Props = {
   visorTermsConfirmed: boolean;
   onVisorTermsConfirmedChange: (value: boolean) => void;
   checkoutReady: boolean;
+  orderingUnavailable?: boolean;
   checkoutSlot: ReactNode | null;
 };
 
@@ -64,6 +65,7 @@ export function CustomVisorConfigurator({
   visorTermsConfirmed,
   onVisorTermsConfirmedChange,
   checkoutReady,
+  orderingUnavailable = false,
   checkoutSlot,
 }: Props) {
   const t = useTranslations("Configurator");
@@ -316,9 +318,14 @@ export function CustomVisorConfigurator({
           <Confirm checked={ipConfirmed} onChange={onIpConfirmedChange} label={t("ipDeclaration")} />
         </div>
 
+        {orderingUnavailable ? (
+          <p className="text-xs text-accent" role="alert">
+            {tp("orderingUnavailable")}
+          </p>
+        ) : null}
         <div className="hidden lg:block">
           {checkoutSlot}
-          {!checkoutReady && (!ipConfirmed || (isSupply && !visorTermsConfirmed)) ? (
+          {!orderingUnavailable && !checkoutReady && (!ipConfirmed || (isSupply && !visorTermsConfirmed)) ? (
             <p className="mt-3 text-xs text-muted">{t("confirmRequired")}</p>
           ) : null}
         </div>

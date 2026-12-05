@@ -33,11 +33,14 @@ function firstAvailableVariant(product: ShopifyProduct) {
 type Props = {
   product: ShopifyProduct;
   designUploadConfigured?: boolean;
+  /** Shopify couldn't be reached, so the product shown is a preview whose variants can't be ordered. */
+  orderingUnavailable?: boolean;
 };
 
 export function ProductConfigurator({
   product,
   designUploadConfigured = true,
+  orderingUnavailable = false,
 }: Props) {
   const t = useTranslations("Product");
   const tc = useTranslations("Customizer");
@@ -289,6 +292,7 @@ export function ProductConfigurator({
 
   if (isCustomUpload) {
     const checkoutReady =
+      !orderingUnavailable &&
       fulfillmentChoice !== null &&
       customUploadReady &&
       fulfillmentReady &&
@@ -314,6 +318,7 @@ export function ProductConfigurator({
           visorTermsConfirmed={visorTermsConfirmed}
           onVisorTermsConfirmedChange={setVisorTermsConfirmed}
           checkoutReady={checkoutReady}
+          orderingUnavailable={orderingUnavailable}
           checkoutSlot={
             variant ? (
               <CheckoutButton
@@ -401,14 +406,16 @@ export function ProductConfigurator({
                 extraCartLines={extraCartLines}
                 applyVyzrSuppliesDiscount={applyVyzrSuppliesDiscount}
                 isDropoff={isDropoff}
-                disabled={!fulfillmentReady || checkoutDisabledForCalendly || !visorTermsReady}
+                disabled={orderingUnavailable || !fulfillmentReady || checkoutDisabledForCalendly || !visorTermsReady}
               />
             ) : (
               <p className="text-sm text-accent">{t("unavailable")}</p>
             )}
           </div>
 
-          {!fulfillmentReady ? (
+          {orderingUnavailable ? (
+            <p className="mt-3 text-xs text-accent" role="alert">{t("orderingUnavailable")}</p>
+          ) : !fulfillmentReady ? (
             <p className="mt-3 text-xs text-muted">{t("visorSelectRequired")}</p>
           ) : null}
           {fulfillmentReady && checkoutDisabledForCalendly ? (

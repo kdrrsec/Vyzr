@@ -338,7 +338,8 @@
     "variantPickerLabel": "Visor",
     "metaFallbackTitle": "Custom Visor",
     "attrIpDeclaration": "Artwork rights",
-    "attrConfirmedByCustomer": "Confirmed by customer"
+    "attrConfirmedByCustomer": "Confirmed by customer",
+    "orderingUnavailable": "Ordering is temporarily unavailable. Please try again in a few minutes or contact us."
   },
   "Customizer": {
     "step1Title": "Choose setup",

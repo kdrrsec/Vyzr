@@ -339,7 +339,8 @@
     "metaFallbackTitle": "Custom vizor",
     "uploadNotConfigured": "Artwork uploaden is tijdelijk niet mogelijk. Probeer het later opnieuw of neem contact op.",
     "attrIpDeclaration": "Rechten artwork",
-    "attrConfirmedByCustomer": "Bevestigd door klant"
+    "attrConfirmedByCustomer": "Bevestigd door klant",
+    "orderingUnavailable": "Bestellen is tijdelijk niet mogelijk. Probeer het over een paar minuten opnieuw of neem contact op."
   },
   "Customizer": {
     "step1Title": "Kies setup",
