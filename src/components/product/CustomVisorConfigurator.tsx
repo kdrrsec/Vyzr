@@ -107,7 +107,7 @@ export function CustomVisorConfigurator({
             <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-foreground">
               {t("step1Title")}
             </h2>
-            <div className="mt-5 grid gap-4 sm:grid-cols-3">
+            <div className="mt-6 grid gap-x-4 gap-y-6 sm:grid-cols-3">
               {SETUPS.map((id) => {
                 const active = setup === id;
                 const popular = id === "double";
@@ -133,7 +133,7 @@ export function CustomVisorConfigurator({
                     </span>
 
                     {popular ? (
-                      <span className="absolute top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-accent/25 bg-white px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground/90 shadow-[0_0_0_1px_rgba(224,30,30,0.08),0_0_12px_-2px_rgba(224,30,30,0.15)] backdrop-blur-[2px] dark:bg-black">
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-accent/25 bg-white px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground/90 shadow-[0_0_0_1px_rgba(224,30,30,0.08),0_0_12px_-2px_rgba(224,30,30,0.15)] backdrop-blur-[2px] dark:bg-black">
                         {t("badgePopular")}
                       </span>
                     ) : null}
