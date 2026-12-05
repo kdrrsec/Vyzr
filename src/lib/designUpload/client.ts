@@ -27,7 +27,7 @@ export async function uploadDesignDataUrl(
     throw new Error(
       res.ok
         ? "Upload failed (invalid server response)."
-        : "Design upload is unavailable. Check that BLOB_READ_WRITE_TOKEN is set in .env.local and restart the dev server."
+        : "Artwork upload is temporarily unavailable. Please try again later."
     );
   }
   if (!res.ok || !json.url) {

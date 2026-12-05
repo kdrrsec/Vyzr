@@ -5,11 +5,10 @@ import {
   DESIGN_UPLOAD_MAX_BYTES,
   DESIGN_UPLOAD_MIME,
 } from "./constants";
-import { localDesignUploadEnabled, storeDesignFileLocally } from "./localStore";
+import { blobStorageConfigured, localDesignUploadEnabled, storeDesignFileLocally } from "./localStore";
 
 export function isDesignUploadConfigured(): boolean {
-  if (process.env.BLOB_READ_WRITE_TOKEN?.trim()) return true;
-  return localDesignUploadEnabled();
+  return blobStorageConfigured() || localDesignUploadEnabled();
 }
 
 export async function storeDesignFile(
@@ -31,8 +30,9 @@ export async function storeDesignFile(
     return storeDesignFileLocally(bytes, mime, meta, baseUrl);
   }
 
-  if (!process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
-    throw new Error("Design upload is not configured (BLOB_READ_WRITE_TOKEN).");
+  if (!blobStorageConfigured()) {
+    console.error("[design-upload] No Vercel Blob store connected (BLOB_STORE_ID or BLOB_READ_WRITE_TOKEN missing).");
+    throw new Error("Design upload is not configured.");
   }
 
   const ext = DESIGN_UPLOAD_EXT[mime] ?? "bin";

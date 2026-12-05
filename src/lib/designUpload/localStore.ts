@@ -5,8 +5,13 @@ import { DESIGN_UPLOAD_EXT } from "./constants";
 
 const UPLOAD_DIR = path.join(process.cwd(), "public", ".local-uploads");
 
+/** A connected Vercel Blob store: either a classic read-write token, or BLOB_STORE_ID with Vercel's per-request OIDC token. */
+export function blobStorageConfigured(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim() || process.env.BLOB_STORE_ID?.trim());
+}
+
 export function localDesignUploadEnabled(): boolean {
-  if (process.env.BLOB_READ_WRITE_TOKEN?.trim()) return false;
+  if (blobStorageConfigured()) return false;
   if (process.env.NODE_ENV !== "development") return false;
   return process.env.DESIGN_UPLOAD_LOCAL?.trim() !== "0";
 }
