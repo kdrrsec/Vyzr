@@ -82,3 +82,17 @@ export function pickVariantForCustomizerSetup(
 
   return available[0] ?? variants[0] ?? null;
 }
+
+/**
+ * Strict variant for a setup: only a variant that actually matches it (SKU, option, title or exact price).
+ * Use this before checkout so a store missing per-setup variants can't sell every package at one price.
+ */
+export function findVariantForCustomizerSetup(
+  variants: ProductVariant[],
+  setup: CustomizerSetupId
+): ProductVariant | null {
+  return (
+    matchSetupInPool(variants.filter((v) => v.availableForSale), setup) ??
+    matchSetupInPool(variants, setup)
+  );
+}

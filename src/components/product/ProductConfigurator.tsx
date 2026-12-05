@@ -15,7 +15,7 @@ import { buildCustomUploadLineAttributes } from "@/lib/designUpload/lineAttribut
 import { uploadDesignsForCart } from "@/lib/designUpload/client";
 import { formatMoney } from "@/lib/money";
 import { slotsForSetup } from "@/lib/customizerSetup";
-import { pickVariantForCustomizerSetup } from "@/lib/pickVariantForCustomizerSetup";
+import { findVariantForCustomizerSetup, pickVariantForCustomizerSetup } from "@/lib/pickVariantForCustomizerSetup";
 import type { ShopifyProduct } from "@/lib/shopify/types";
 import { getVisorById } from "@/lib/visorCatalog";
 import {
@@ -291,8 +291,14 @@ export function ProductConfigurator({
   const checkoutDisabledForCalendly = isDropoff && !!calendlyUrl && !calendlyBooked;
 
   if (isCustomUpload) {
+    // Each package must map to its own Shopify variant; otherwise the order would carry the wrong price.
+    const setupVariantMissing = Boolean(setup) && !findVariantForCustomizerSetup(product.variants, setup!);
+    if (setupVariantMissing) {
+      console.warn(`[product/${product.handle}] No Shopify variant matches setup "${setup}"; checkout disabled.`);
+    }
     const checkoutReady =
       !orderingUnavailable &&
+      !setupVariantMissing &&
       fulfillmentChoice !== null &&
       customUploadReady &&
       fulfillmentReady &&
@@ -318,7 +324,7 @@ export function ProductConfigurator({
           visorTermsConfirmed={visorTermsConfirmed}
           onVisorTermsConfirmedChange={setVisorTermsConfirmed}
           checkoutReady={checkoutReady}
-          orderingUnavailable={orderingUnavailable}
+          orderingUnavailable={orderingUnavailable || setupVariantMissing}
           checkoutSlot={
             variant ? (
               <CheckoutButton
