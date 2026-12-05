@@ -32,7 +32,8 @@ export default async function ShopVisorsPage({ params }: Props) {
       products = filterCatalogForShop(data.products);
       const shopDesc = data.description?.trim();
       description = shopDesc || t("fallbackDescription");
-    } catch {
+    } catch (err) {
+      console.error("[shop/visors] Shopify catalog request failed:", err instanceof Error ? err.message : err);
       products = [];
     }
   }

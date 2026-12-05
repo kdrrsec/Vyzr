@@ -61,7 +61,7 @@ async function storefrontRequest<V>(
   });
 
   if (!res.ok) {
-    throw new Error(`Shopify Storefront HTTP ${res.status}`);
+    throw new Error(`Shopify Storefront HTTP ${res.status} (${config.storeDomain})`);
   }
 
   const json = (await res.json()) as GraphqlResponse<V>;
@@ -185,6 +185,9 @@ export async function getVisorCatalogPage(first = 24): Promise<{
   }
 
   const products = await getCatalogProducts(first);
+  if (products.length === 0) {
+    console.warn("[shopify] Storefront API returned 0 products. Check that products are Active and published to this token's sales channel.");
+  }
   return {
     title: "",
     description: null,
