@@ -10,10 +10,10 @@ export const DEMO_PRODUCT: ShopifyProduct = {
   description:
     "Send in your own visor; we laser-engrave your chosen design and return it. Configure here, then checkout on Shopify when connected.",
   featuredImage: {
-    url: PLACEHOLDER.hero,
-    altText: "Rider wearing a visored motorcycle helmet",
-    width: 720,
-    height: 720,
+    url: "/custom-visor-photo.webp",
+    altText: "Hand-held black visor engraved with a rose and thorn design",
+    width: 1179,
+    height: 1479,
   },
   spinFrames: getDemoSpinFrames(),
   priceRange: {
