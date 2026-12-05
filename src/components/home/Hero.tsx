@@ -44,13 +44,13 @@ export async function Hero() {
           aria-hidden
         />
         <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background from-15% via-background/40 via-40% to-transparent to-75%"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background from-25% via-background/40 via-50% to-transparent to-85%"
           aria-hidden
         />
 
         {/* Content */}
-        <div className="absolute inset-x-0 bottom-0 z-10 mx-auto w-full max-w-7xl px-5 pb-20 pt-20 sm:px-8 md:pb-28 lg:px-10">
-          <div className="max-w-2xl text-left">
+        <div className="absolute inset-x-0 bottom-0 z-10 mx-auto w-full max-w-7xl px-5 pb-24 pt-20 sm:px-8 md:pb-48 lg:px-10">
+          <div className="mx-auto max-w-2xl text-center">
             {/* Eyebrow */}
             <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-accent">
               {t("heroEyebrow")}
@@ -62,12 +62,12 @@ export async function Hero() {
             </h1>
 
             {/* Lead */}
-            <p className="mt-4 max-w-sm font-mono text-xs leading-relaxed tracking-[0.1em] text-muted">
+            <p className="mx-auto mt-4 max-w-sm font-mono text-xs leading-relaxed tracking-[0.1em] text-muted">
               {t("heroMeta")}
             </p>
 
             {/* CTAs */}
-            <div className="mt-8 flex flex-wrap items-center gap-4">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
               {splitCustom ? (
                 <>
                   <Link
