@@ -165,3 +165,10 @@ textarea:-webkit-autofill {
   caret-color: #ffffff;
   box-shadow: 0 0 0 1000px #000000 inset;
 }
+
+/* Keep the WhatsApp button clear of the configurator's mobile price/checkout bar. */
+@media (max-width: 1023px) {
+  html[data-sticky-bar] .whatsapp-fab {
+    bottom: 5.75rem;
+  }
+}

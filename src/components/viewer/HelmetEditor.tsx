@@ -104,10 +104,10 @@ function nudgeRotation(controlsRef: React.MutableRefObject<OrbitControlsImpl | n
   controls.update();
 }
 
-type ViewerProps = { disabled?: boolean };
+type ViewerProps = { disabled?: boolean; /** Shorter on mobile, e.g. while pinned above the artwork controls. */ compact?: boolean };
 
 /** The 3D canvas: model, camera presets, drag-rotate/zoom, rotation nudge and fullscreen. */
-export function HelmetViewer({ disabled = false }: ViewerProps) {
+export function HelmetViewer({ disabled = false, compact = false }: ViewerProps) {
   const nl = useLocale() === "nl";
   const t = useTranslations("Customizer");
   const setup = useCustomizerStore((s) => s.setup);
@@ -172,7 +172,7 @@ export function HelmetViewer({ disabled = false }: ViewerProps) {
     <div>
       <div
         ref={containerRef}
-        className={`relative overflow-hidden rounded-2xl border border-black/10 bg-black/[0.03] dark:border-white/10 dark:bg-white/[0.03] ${isFullscreen ? "h-screen w-screen" : "h-[380px] md:h-[620px]"}`}
+        className={`relative overflow-hidden rounded-2xl border border-black/10 bg-black/[0.03] dark:border-white/10 dark:bg-white/[0.03] ${isFullscreen ? "h-screen w-screen" : compact ? "h-[260px] md:h-[620px]" : "h-[380px] md:h-[620px]"}`}
       >
         <WebGLGate pending={fallback} fallback={fallback}><ViewerErrorBoundary fallback={fallback}>
           <Canvas camera={{ position: [-5, .8, 2.7], fov: 35 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
@@ -234,7 +234,7 @@ export function HelmetViewer({ disabled = false }: ViewerProps) {
           ))}
         </div>
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-muted">
+      <div className={`mt-3 flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-muted ${compact ? "hidden md:flex" : "flex"}`}>
         <span>{nl ? "Sleep om te draaien · scroll om te zoomen" : "Drag to rotate · scroll to zoom"}</span>
         <label className="flex cursor-pointer items-center gap-2">
           <input type="checkbox" checked={guides} onChange={e => setGuides(e.target.checked)} className="accent-accent" />
@@ -247,27 +247,35 @@ export function HelmetViewer({ disabled = false }: ViewerProps) {
 
 type ControlsProps = { disabled?: boolean };
 
-/** Upload + scale/position/rotation controls for the currently active zone. */
+const SLIDERS = [
+  ["scale", "Size", "Grootte", 20, 100],
+  ["x", "Horizontal", "Horizontaal", -100, 100],
+  ["y", "Vertical", "Verticaal", -100, 100],
+  ["rotation", "Rotation", "Draaien", -180, 180],
+] as const;
+
+/** Zone tabs for the chosen package, upload per zone, and placement controls once a zone has artwork. */
 export function DesignControls({ disabled = false }: ControlsProps) {
   const nl = useLocale() === "nl";
   const t = useTranslations("Customizer");
+  const tc = useTranslations("Configurator");
   const setup = useCustomizerStore((s) => s.setup);
   const singleSide = useCustomizerStore((s) => s.singleSide);
   const uploads = useCustomizerStore((s) => s.uploads);
   const transforms = useCustomizerStore((s) => s.transforms);
   const activeSlot = useCustomizerStore((s) => s.activeSlot);
+  const setActiveSlot = useCustomizerStore((s) => s.setActiveSlot);
   const setSlotUpload = useCustomizerStore((s) => s.setSlotUpload);
   const setTransform = useCustomizerStore((s) => s.setTransform);
   const [error, setError] = useState("");
   const request = useRef(0);
 
-  const slots = setup ? slotsForSetup(setup, singleSide) : [];
-  const slotActive = slots.includes(activeSlot);
-  const title = (id: VisorSlotId) => t(id === "left" ? "slotLeftTitle" : id === "right" ? "slotRightTitle" : "slotTopTitle");
+  const slots = useMemo(() => (setup ? slotsForSetup(setup, singleSide) : []), [setup, singleSide]);
+  const zone: VisorSlotId | null = slots.includes(activeSlot) ? activeSlot : slots[0] ?? null;
 
-  async function upload(file: File | undefined) {
+  async function upload(file: File | undefined, target: VisorSlotId) {
     if (!file) return;
-    const id = ++request.current; const target = activeSlot; setError("");
+    const id = ++request.current; setError("");
     if (!["image/png", "image/jpeg", "image/svg+xml"].includes(file.type) || file.size > 8 * 1024 * 1024) { setError(nl ? "Gebruik PNG, JPG of SVG van maximaal 8 MB." : "Use PNG, JPG or SVG up to 8 MB."); return; }
     try {
       const data = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = reject; reader.readAsDataURL(file); });
@@ -277,56 +285,78 @@ export function DesignControls({ disabled = false }: ControlsProps) {
     } catch { setError(nl ? "Deze afbeelding kan niet worden geopend of is te groot." : "This image cannot be opened or is too large."); }
   }
 
-  if (!setup) {
-    return (
-      <p className="rounded-2xl border border-dashed border-black/15 bg-black/[0.015] px-6 py-8 text-sm text-muted dark:border-white/15 dark:bg-white/[0.02]">
-        {t("pickSetupHint")}
-      </p>
-    );
-  }
-
-  if (!slotActive) {
-    return (
-      <p className="rounded-2xl border border-dashed border-black/15 bg-black/[0.015] px-6 py-8 text-sm text-muted dark:border-white/15 dark:bg-white/[0.02]">
-        {t("zoneNotInSetup")}
-      </p>
-    );
-  }
+  if (!zone) return null;
+  const hasArtwork = Boolean(uploads[zone]);
 
   return (
-    <div className="rounded-2xl border border-black/10 bg-background p-5 dark:border-white/10 md:p-6">
-      <label className="block text-xs font-semibold uppercase tracking-wider">
-        {title(activeSlot)}
+    <div>
+      {slots.length > 1 ? (
+        <div role="tablist" aria-label={tc("step_artwork")} className="mb-4 flex gap-1.5">
+          {slots.map((slot) => {
+            const active = slot === zone;
+            return (
+              <button
+                key={slot}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveSlot(slot)}
+                className={`flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border text-xs font-medium transition-colors ${
+                  active ? "border-foreground bg-foreground text-background" : "border-black/12 text-muted hover:text-foreground dark:border-white/12"
+                }`}
+              >
+                {uploads[slot] ? <span aria-hidden className={active ? "text-background" : "text-accent"}>✓</span> : null}
+                {tc(`zone_${slot}`)}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
+      <label
+        className={`flex min-h-[3.5rem] cursor-pointer items-center justify-between gap-4 rounded-xl border px-4 py-3 transition-colors focus-within:ring-2 focus-within:ring-accent ${
+          hasArtwork ? "border-black/12 dark:border-white/12" : "border-dashed border-black/25 hover:border-accent dark:border-white/25"
+        } ${disabled ? "pointer-events-none opacity-40" : ""}`}
+      >
+        <span className="min-w-0">
+          <span className="block text-sm font-medium text-foreground">
+            {hasArtwork ? (
+              <>
+                <span className="mr-1.5 text-accent" aria-hidden>✓</span>
+                {t("slotDesignAdded")}
+              </>
+            ) : (
+              tc("upload")
+            )}
+          </span>
+          {!hasArtwork ? <span className="mt-0.5 block text-xs text-muted">{tc("artworkHint")}</span> : null}
+        </span>
+        <span className="shrink-0 text-xs font-semibold uppercase tracking-wider text-foreground">{hasArtwork ? tc("replace") : "+"}</span>
         <input
-          key={activeSlot}
+          key={zone}
           type="file"
           disabled={disabled}
           accept="image/png,image/jpeg,image/svg+xml"
-          onChange={e => { void upload(e.target.files?.[0]); e.target.value = ""; }}
-          className="mt-4 block w-full text-xs text-muted file:mr-3 file:rounded-full file:border-0 file:bg-foreground file:px-4 file:py-3 file:text-background"
+          onChange={(e) => { void upload(e.target.files?.[0], zone); e.target.value = ""; }}
+          className="sr-only"
         />
       </label>
-      <p className="mt-3 text-xs text-muted">PNG / JPG / SVG · max. 8 MB</p>
-      {uploads[activeSlot] ? (
-        <p className="mt-3 flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400" role="status" aria-live="polite">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-emerald-600/40 bg-emerald-500/10 text-[10px] leading-none" aria-hidden>✓</span>
-          {t("slotDesignAdded")}
-        </p>
+      {error ? <p role="alert" className="mt-3 text-sm text-accent">{error}</p> : null}
+
+      {hasArtwork ? (
+        <fieldset disabled={disabled} className="mt-6 space-y-5">
+          {SLIDERS.map(([key, en, nlLabel, min, max]) => (
+            <label key={key} className="block text-xs text-muted">
+              <span className="flex justify-between"><span>{nl ? nlLabel : en}</span><span className="tabular-nums">{transforms[zone][key]}{key === "rotation" ? "°" : "%"}</span></span>
+              <input type="range" min={min} max={max} value={transforms[zone][key]} onChange={(e) => setTransform(zone, { [key]: Number(e.target.value) })} className="mt-2 h-6 w-full accent-accent" />
+            </label>
+          ))}
+          <div className="flex gap-5 text-xs">
+            <button type="button" onClick={() => setTransform(zone, defaultTransform)} className="text-muted underline underline-offset-2 hover:text-foreground">Reset</button>
+            <button type="button" onClick={() => setSlotUpload(zone, null)} className="text-accent underline underline-offset-2">{t("slotDesignRemove")}</button>
+          </div>
+        </fieldset>
       ) : null}
-      {error && <p role="alert" className="mt-3 text-sm text-accent">{error}</p>}
-      <fieldset disabled={disabled || !uploads[activeSlot]} className="mt-8 space-y-5 disabled:opacity-40">
-        {([["scale", nl ? "Grootte" : "Size", 20, 100], ["x", nl ? "Horizontaal" : "Horizontal", -100, 100], ["y", nl ? "Verticaal" : "Vertical", -100, 100], ["rotation", nl ? "Draaien" : "Rotation", -180, 180]] as const).map(([key, label, min, max]) => (
-          <label key={key} className="block text-xs text-muted">
-            <span className="flex justify-between"><span>{label}</span><span>{transforms[activeSlot][key]}{key === "rotation" ? "°" : "%"}</span></span>
-            <input type="range" min={min} max={max} value={transforms[activeSlot][key]} onChange={e => setTransform(activeSlot, { [key]: Number(e.target.value) })} className="mt-3 w-full accent-accent" />
-          </label>
-        ))}
-        <div className="flex gap-5 text-xs">
-          <button type="button" onClick={() => setTransform(activeSlot, defaultTransform)} className="underline">Reset</button>
-          <button type="button" onClick={() => setSlotUpload(activeSlot, null)} className="text-accent underline">{t("slotDesignRemove")}</button>
-        </div>
-      </fieldset>
-      <p className="mt-8 text-xs leading-relaxed text-muted">{t("noteReview")}</p>
     </div>
   );
 }

@@ -5,11 +5,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendlyInlineWidget } from "@/components/product/CalendlyInlineWidget";
 import { CheckoutButton } from "@/components/product/CheckoutButton";
 import { CustomVisorConfigurator } from "@/components/product/CustomVisorConfigurator";
+import { HelmetPicker } from "@/components/product/HelmetPicker";
 import { OrderPriceBreakdown } from "@/components/product/OrderPriceBreakdown";
 import { ProductDescription } from "@/components/product/ProductDescription";
 import { ProductHeroImage } from "@/components/product/ProductHeroImage";
+import { ProductInfoAccordions } from "@/components/product/ProductInfoAccordions";
 import { VisorFulfillmentPicker } from "@/components/product/VisorFulfillmentPicker";
-import { VisorSelectField } from "@/components/product/VisorSelectField";
 import { buildCustomUploadLineAttributes } from "@/lib/designUpload/lineAttributes";
 import { uploadDesignsForCart } from "@/lib/designUpload/client";
 import { formatMoney } from "@/lib/money";
@@ -40,6 +41,7 @@ export function ProductConfigurator({
 }: Props) {
   const t = useTranslations("Product");
   const tc = useTranslations("Customizer");
+  const tcfg = useTranslations("Configurator");
   const reset = useCustomizerStore((s) => s.reset);
   const setup = useCustomizerStore((s) => s.setup);
   const singleSide = useCustomizerStore((s) => s.singleSide);
@@ -49,23 +51,44 @@ export function ProductConfigurator({
   const isStandard = product.visor.mode === "standard";
   const isCustomUpload = product.visor.mode === "custom_upload";
 
-  const [fulfillment, setFulfillment] = useState<VisorFulfillmentId>("own_visor");
+  // Custom visors start with no fulfillment chosen (step 1 of the configurator); standard products default to send-in.
+  const [fulfillmentChoice, setFulfillmentChoice] = useState<VisorFulfillmentId | null>(
+    isCustomUpload ? null : "own_visor"
+  );
+  const fulfillment: VisorFulfillmentId = fulfillmentChoice ?? "own_visor";
   const [selectedVisorId, setSelectedVisorId] = useState<string | null>(null);
   const [calendlyBooked, setCalendlyBooked] = useState(false);
+  const [ipConfirmed, setIpConfirmed] = useState(false);
+  const [visorTermsConfirmed, setVisorTermsConfirmed] = useState(false);
 
   const calendlyUrl = process.env.NEXT_PUBLIC_CALENDLY_DROPOFF_URL ?? null;
 
   useEffect(() => {
     setSelectedVisorId(null);
-    setFulfillment("own_visor");
+    setFulfillmentChoice(isCustomUpload ? null : "own_visor");
     setCalendlyBooked(false);
-  }, [product.id]);
+    setIpConfirmed(false);
+    setVisorTermsConfirmed(false);
+  }, [product.id, isCustomUpload]);
 
+  // The helmet stays selected: the catalog is the same for every fulfillment method.
   const onFulfillmentChange = (next: VisorFulfillmentId) => {
-    setFulfillment(next);
-    setSelectedVisorId(null);
-    setCalendlyBooked(false);
+    if (next !== fulfillmentChoice) {
+      setCalendlyBooked(false);
+      setVisorTermsConfirmed(false);
+    }
+    setFulfillmentChoice(next);
   };
+
+  const onSelectedVisorIdChange = (id: string | null) => {
+    if (id !== selectedVisorId) setVisorTermsConfirmed(false);
+    setSelectedVisorId(id);
+  };
+
+  // The rights declaration covers the artwork as uploaded; new artwork needs a fresh confirmation.
+  useEffect(() => {
+    setIpConfirmed(false);
+  }, [uploads.left, uploads.right, uploads.top]);
 
   const selectedVisor = useMemo(
     () => getVisorById(selectedVisorId),
@@ -113,6 +136,18 @@ export function ProductConfigurator({
   );
 
   const fulfillmentReady = useMemo(() => Boolean(selectedVisor), [selectedVisor]);
+  const visorTermsReady = fulfillment !== "vyzr_supplies_visor" || visorTermsConfirmed;
+  const confirmationAttributes = useMemo(() => {
+    const confirmed = t("attrConfirmedByCustomer");
+    const attrs: { key: string; value: string }[] = [];
+    if (fulfillment === "vyzr_supplies_visor" && visorTermsConfirmed) {
+      attrs.push({ key: t("attrWrongVisorPolicy"), value: confirmed });
+    }
+    if (isCustomUpload && ipConfirmed) {
+      attrs.push({ key: t("attrIpDeclaration"), value: confirmed });
+    }
+    return attrs;
+  }, [t, fulfillment, visorTermsConfirmed, isCustomUpload, ipConfirmed]);
 
   const extraCartLines = useMemo(() => {
     if (fulfillment !== "vyzr_supplies_visor" || !selectedVisor?.shopifyVariantId) {
@@ -123,11 +158,14 @@ export function ProductConfigurator({
 
   const lineAttributes = useMemo(() => {
     if (!isStandard) return undefined;
-    return buildFulfillmentLineAttributes(fulfillment, {
-      selectedVisor,
-      labels: fulfillmentLabels,
-    });
-  }, [isStandard, fulfillment, selectedVisor, fulfillmentLabels]);
+    return [
+      ...buildFulfillmentLineAttributes(fulfillment, {
+        selectedVisor,
+        labels: fulfillmentLabels,
+      }),
+      ...confirmationAttributes,
+    ];
+  }, [isStandard, fulfillment, selectedVisor, fulfillmentLabels, confirmationAttributes]);
 
   const resolveCustomLineAttributes = useCallback(async () => {
     if (!isCustomUpload || !setup) return undefined;
@@ -148,7 +186,7 @@ export function ProductConfigurator({
       selectedVisor,
       labels: fulfillmentLabels,
     });
-    return [...fulfillmentAttrs, ...uploadAttrs, { key: "_vyzr_layout", value: JSON.stringify({ version: 1, model: "arai-rx7gp", zones: Object.fromEntries(slotsForSetup(setup, singleSide).map(slot => [slot, transforms[slot]])) }) }];
+    return [...fulfillmentAttrs, ...uploadAttrs, ...confirmationAttributes, { key: "_vyzr_layout", value: JSON.stringify({ version: 1, model: "arai-rx7gp", zones: Object.fromEntries(slotsForSetup(setup, singleSide).map(slot => [slot, transforms[slot]])) }) }];
   }, [
     isCustomUpload,
     setup,
@@ -158,6 +196,7 @@ export function ProductConfigurator({
     fulfillment,
     selectedVisor,
     fulfillmentLabels,
+    confirmationAttributes,
     t,
     tc,
   ]);
@@ -227,20 +266,14 @@ export function ProductConfigurator({
 
   const calendlySlot =
     isDropoff && selectedVisorId && calendlyUrl ? (
-      <div className="border-t border-black/10 dark:border-white/10 pt-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-foreground">
-          {t("calendlyStepTitle")}
-        </p>
-        <p className="mt-2 text-xs leading-relaxed text-muted">{t("calendlyStepHint")}</p>
+      <div>
+        <p className="text-sm font-medium text-foreground">{t("calendlyStepTitle")}</p>
+        <p className="mt-1 text-xs text-muted">{t("calendlyStepHint")}</p>
         {calendlyBooked ? (
-          <div className="mt-5 flex items-center gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] px-4 py-4">
-            <span
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-emerald-600/40 bg-emerald-500/10 text-xs text-emerald-700 dark:text-emerald-400"
-            >
-              ✓
-            </span>
-            <p className="text-sm text-emerald-700 dark:text-emerald-400">{t("calendlyBooked")}</p>
-          </div>
+          <p className="mt-4 text-sm text-foreground">
+            <span className="mr-2 text-accent" aria-hidden>✓</span>
+            {t("calendlyBooked")}
+          </p>
         ) : (
           <div className="mt-5">
             <CalendlyInlineWidget
@@ -255,20 +288,32 @@ export function ProductConfigurator({
   const checkoutDisabledForCalendly = isDropoff && !!calendlyUrl && !calendlyBooked;
 
   if (isCustomUpload) {
+    const checkoutReady =
+      fulfillmentChoice !== null &&
+      customUploadReady &&
+      fulfillmentReady &&
+      designUploadConfigured &&
+      !checkoutDisabledForCalendly &&
+      ipConfirmed &&
+      visorTermsReady;
     return (
       <div>
         <CustomVisorConfigurator
           title={product.title}
           price={price}
           engravingPrice={engravingPrice}
-          fulfillment={fulfillment}
+          fulfillment={fulfillmentChoice}
           onFulfillmentChange={onFulfillmentChange}
           selectedVisorId={selectedVisorId}
-          onSelectedVisorIdChange={setSelectedVisorId}
+          onSelectedVisorIdChange={onSelectedVisorIdChange}
           designUploadConfigured={designUploadConfigured}
+          hasCalendly={Boolean(calendlyUrl)}
           calendlySlot={calendlySlot}
-          bagHint={t("bagHint")}
-          pricePickSetupHint={t("pricePickSetup")}
+          ipConfirmed={ipConfirmed}
+          onIpConfirmedChange={setIpConfirmed}
+          visorTermsConfirmed={visorTermsConfirmed}
+          onVisorTermsConfirmedChange={setVisorTermsConfirmed}
+          checkoutReady={checkoutReady}
           checkoutSlot={
             variant ? (
               <CheckoutButton
@@ -277,12 +322,7 @@ export function ProductConfigurator({
                 extraCartLines={extraCartLines}
                 applyVyzrSuppliesDiscount={applyVyzrSuppliesDiscount}
                 isDropoff={isDropoff}
-                disabled={
-                  !customUploadReady ||
-                  !fulfillmentReady ||
-                  !designUploadConfigured ||
-                  checkoutDisabledForCalendly
-                }
+                disabled={!checkoutReady}
                 sentenceCase
               >
                 {tc("addToCartLong")}
@@ -290,7 +330,7 @@ export function ProductConfigurator({
             ) : null
           }
         />
-        <ProductPageTrust tinted={false} />
+        <ProductInfoAccordions />
       </div>
     );
   }
@@ -321,16 +361,30 @@ export function ProductConfigurator({
             )}
           </div>
 
-          <div className="mt-8 space-y-0">
+          <div className="mt-8 space-y-8">
             <VisorFulfillmentPicker value={fulfillment} onChange={onFulfillmentChange} />
-            <VisorSelectField
-              value={selectedVisorId}
-              onChange={setSelectedVisorId}
-              mode={fulfillment === "vyzr_supplies_visor" ? "supply" : "own"}
-              disclaimer={
-                fulfillment === "vyzr_supplies_visor" ? t("wrongVisorDisclaimer") : null
-              }
-            />
+            <div className="border-t border-black/10 pt-8 dark:border-white/10">
+              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-foreground">
+                {t("visorSelectLabel")}
+              </p>
+              <HelmetPicker
+                value={selectedVisorId}
+                onChange={onSelectedVisorIdChange}
+                showPrices={fulfillment === "vyzr_supplies_visor"}
+              />
+              {fulfillment === "vyzr_supplies_visor" && selectedVisor ? (
+                <label className="mt-5 flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-foreground">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={visorTermsConfirmed}
+                    onChange={(e) => setVisorTermsConfirmed(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
+                  />
+                  <span>{tcfg("visorTerms")}</span>
+                </label>
+              ) : null}
+            </div>
             {calendlySlot}
             {product.description?.trim() ? (
               <div className="border-t border-black/10 dark:border-white/10 pt-8">
@@ -347,7 +401,7 @@ export function ProductConfigurator({
                 extraCartLines={extraCartLines}
                 applyVyzrSuppliesDiscount={applyVyzrSuppliesDiscount}
                 isDropoff={isDropoff}
-                disabled={!fulfillmentReady || checkoutDisabledForCalendly}
+                disabled={!fulfillmentReady || checkoutDisabledForCalendly || !visorTermsReady}
               />
             ) : (
               <p className="text-sm text-accent">{t("unavailable")}</p>
@@ -361,37 +415,12 @@ export function ProductConfigurator({
             <p className="mt-3 text-xs text-muted">{t("calendlyRequired")}</p>
           ) : null}
 
-          <p className="mt-4 text-xs text-muted">{t("bagHint")}</p>
         </div>
       </div>
       </div>
     </section>
 
-      <ProductPageTrust tinted={false} />
+      <ProductInfoAccordions />
     </div>
-  );
-}
-
-function ProductPageTrust({ tinted = false }: { tinted?: boolean }) {
-  const t = useTranslations("Product");
-
-  return (
-    <section className={`py-16 md:py-20 ${tinted ? "bg-black/[0.02] dark:bg-white/[0.02]" : "bg-background"}`}>
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
-      <div className="grid gap-10 md:grid-cols-2">
-        <div>
-          <h2 className="text-lg font-medium text-foreground">{t("trustBuyTitle")}</h2>
-          <p className="mt-3 text-sm text-muted">{t("trustBuyBody")}</p>
-        </div>
-        <div>
-          <h2 className="text-lg font-medium text-foreground">{t("trustAfterTitle")}</h2>
-          <blockquote className="mt-3 text-sm text-muted">
-            &ldquo;{t("trustQuote")}&rdquo;
-          </blockquote>
-          <p className="mt-2 text-xs text-muted">{t("trustNote")}</p>
-        </div>
-      </div>
-      </div>
-    </section>
   );
 }

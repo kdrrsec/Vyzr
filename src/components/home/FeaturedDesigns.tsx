@@ -64,14 +64,6 @@ export async function FeaturedDesigns({ products }: { products: Item[] }) {
             >
               {t("cta")}
             </Link>
-            {splitCustom ? (
-              <Link
-                href={PATHS.customVisor}
-                className="font-mono text-xs uppercase tracking-[0.16em] text-muted transition hover:text-accent"
-              >
-                {t("ctaCustom")}
-              </Link>
-            ) : null}
           </div>
         </div>
 
@@ -103,9 +95,6 @@ export async function FeaturedDesigns({ products }: { products: Item[] }) {
                   />
                   {/* Corner accent on hover */}
                   <div className="absolute inset-0 bg-gradient-to-t from-background/60 to-transparent" />
-                  <span className="absolute right-3 top-3 rounded-full border border-accent/30 bg-background/80 px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-accent backdrop-blur-sm">
-                    {t("badge")}
-                  </span>
                 </div>
 
                 {/* Card body */}

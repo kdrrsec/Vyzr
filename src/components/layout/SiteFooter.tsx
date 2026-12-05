@@ -25,12 +25,6 @@ export async function SiteFooter() {
             />
           </Link>
           <p className="mt-3 max-w-sm text-sm text-muted">{t("tagline")}</p>
-          <Link
-            href={PATHS.shopVisors}
-            className="mt-5 inline-block text-xs font-semibold uppercase tracking-[0.2em] text-accent hover:text-foreground"
-          >
-            {t("shopVisor")}
-          </Link>
         </div>
         <div className="flex flex-wrap gap-x-10 gap-y-4 text-sm text-muted">
           <Link href={PATHS.shopVisors} className="font-medium text-foreground hover:text-accent">
