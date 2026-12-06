@@ -74,6 +74,7 @@ export async function FeaturedDesigns({ products }: { products: Item[] }) {
               ? new Intl.NumberFormat(undefined, {
                   style: "currency",
                   currency: p.priceRange.minVariantPrice.currencyCode,
+                  minimumFractionDigits: Number.isInteger(Number.parseFloat(p.priceRange.minVariantPrice.amount)) ? 0 : 2,
                   maximumFractionDigits: 2,
                 }).format(Number.parseFloat(p.priceRange.minVariantPrice.amount))
               : null;

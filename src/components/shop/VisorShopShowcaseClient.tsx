@@ -223,11 +223,14 @@ export function VisorShopShowcaseClient({ products, locale }: Props) {
           style={{ WebkitOverflowScrolling: "touch" }}
         >
           {displayed.map((p, idx) => {
+            const amount = Number.parseFloat(p.priceRange.minVariantPrice.amount);
+            const cents = Number.isInteger(amount) ? 0 : 2;
             const money = new Intl.NumberFormat(localeTag, {
               style: "currency",
               currency: p.priceRange.minVariantPrice.currencyCode,
-              maximumFractionDigits: 0,
-            }).format(Number.parseFloat(p.priceRange.minVariantPrice.amount));
+              minimumFractionDigits: cents,
+              maximumFractionDigits: cents,
+            }).format(amount);
             const ph = [PLACEHOLDER.product1, PLACEHOLDER.product2, PLACEHOLDER.product3] as const;
             const thumbSrc = p.featuredImage?.url?.trim() || ph[idx % ph.length];
 
