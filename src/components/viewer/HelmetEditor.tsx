@@ -19,31 +19,73 @@ const CAMERA_PRESETS: { slot: VisorSlotId; labelKey: "cameraLeft" | "cameraFront
   { slot: "right", labelKey: "cameraRight" },
 ];
 
+const ENGRAVING_MAX_PX = 1024;
+const ENGRAVING_CACHE_LIMIT = 8;
+const engravingCache = new Map<string, Promise<HTMLCanvasElement | null>>();
+
 /**
- * Engraving preview color, alpha-aware: an upload with its own transparency (a PNG/SVG
- * cutout) keeps that alpha as-is, so white ink on a transparent background stays visible.
- * An upload with no transparency at all (a flat JPG or a flattened PNG, e.g. a black
- * drawing on white paper) falls back to treating light pixels as background to remove,
- * since there's no alpha channel to tell ink from background otherwise.
+ * Engraving preview: converts artwork to a white "frosted" mark whose strength follows the
+ * artwork's tones, so line work and shading stay visible instead of one solid silhouette.
+ * - Transparent artwork keeps its alpha; dark tones engrave strongest. Mostly light artwork
+ *   (white ink on transparent) is mapped the other way round so it doesn't fade out.
+ * - Opaque artwork (e.g. black on white paper) treats light pixels as background.
+ * Images are downscaled first; the zone is at most a few hundred pixels on the texture.
  */
 function toWhiteEngraving(img: HTMLImageElement): HTMLCanvasElement {
+  const ratio = Math.min(1, ENGRAVING_MAX_PX / Math.max(img.width, img.height));
   const out = document.createElement("canvas");
-  out.width = img.width; out.height = img.height;
-  const ctx = out.getContext("2d")!;
-  ctx.drawImage(img, 0, 0);
+  out.width = Math.max(1, Math.round(img.width * ratio));
+  out.height = Math.max(1, Math.round(img.height * ratio));
+  const ctx = out.getContext("2d", { willReadFrequently: true })!;
+  ctx.drawImage(img, 0, 0, out.width, out.height);
   const data = ctx.getImageData(0, 0, out.width, out.height);
   const p = data.data;
+
   let hasTransparency = false;
-  for (let i = 3; i < p.length; i += 4) { if (p[i] < 250) { hasTransparency = true; break; } }
+  let lumSum = 0;
+  let lumWeight = 0;
   for (let i = 0; i < p.length; i += 4) {
-    if (!hasTransparency) {
-      const l = (p[i] + p[i + 1] + p[i + 2]) / 3;
-      p[i + 3] = Math.round(p[i + 3] * (1 - l / 255));
+    const a = p[i + 3];
+    if (a < 250) hasTransparency = true;
+    if (a > 32) {
+      lumSum += ((0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]) / 255) * a;
+      lumWeight += a;
     }
-    p[i] = p[i + 1] = p[i + 2] = 240;
+  }
+  const lightArtwork = lumWeight > 0 && lumSum / lumWeight > 0.72;
+
+  for (let i = 0; i < p.length; i += 4) {
+    const l = (0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]) / 255;
+    let strength: number;
+    if (!hasTransparency) strength = 1 - l;
+    else strength = 0.3 + 0.7 * (lightArtwork ? l : 1 - l);
+    p[i + 3] = Math.round(p[i + 3] * strength);
+    p[i] = p[i + 1] = p[i + 2] = 238;
   }
   ctx.putImageData(data, 0, 0);
   return out;
+}
+
+/** Decodes and converts each upload once; slider changes only redraw. */
+function engravingFor(dataUrl: string): Promise<HTMLCanvasElement | null> {
+  const cached = engravingCache.get(dataUrl);
+  if (cached) return cached;
+  const job = (async () => {
+    const img = new Image();
+    img.src = dataUrl;
+    try {
+      await img.decode();
+      return toWhiteEngraving(img);
+    } catch {
+      return null;
+    }
+  })();
+  engravingCache.set(dataUrl, job);
+  if (engravingCache.size > ENGRAVING_CACHE_LIMIT) {
+    const oldest = engravingCache.keys().next().value;
+    if (oldest !== undefined) engravingCache.delete(oldest);
+  }
+  return job;
 }
 
 function Helmet({ texture }: { texture: THREE.CanvasTexture }) {
@@ -146,11 +188,13 @@ export function HelmetViewer({ disabled = false, compact = false }: ViewerProps)
 
   useEffect(() => {
     let cancelled = false;
+    let frame = 0;
     async function draw() {
       const images = await Promise.all(slots.map(async id => {
-        if (!uploads[id]) return null;
-        const img = new Image(); img.src = uploads[id]!;
-        try { await img.decode(); return { id, img: toWhiteEngraving(img) }; } catch { return null; }
+        const url = uploads[id];
+        if (!url) return null;
+        const img = await engravingFor(url);
+        return img ? { id, img } : null;
       }));
       if (cancelled) return;
       const ctx = canvas.getContext("2d")!; ctx.clearRect(0, 0, 2048, 640);
@@ -162,12 +206,14 @@ export function HelmetViewer({ disabled = false, compact = false }: ViewerProps)
         const iw = img.width * fit, ih = img.height * fit;
         const bw = Math.abs(Math.cos(angle)) * iw + Math.abs(Math.sin(angle)) * ih, bh = Math.abs(Math.sin(angle)) * iw + Math.abs(Math.cos(angle)) * ih;
         ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-        ctx.translate(x + w / 2 + v.x / 100 * (w - bw) / 2, y + h / 2 + v.y / 100 * (h - bh) / 2); ctx.rotate(angle); ctx.drawImage(img, -iw / 2, -ih / 2, iw, ih); ctx.restore();
+        ctx.translate(x + w / 2 + v.x / 100 * Math.abs(w - bw) / 2, y + h / 2 + v.y / 100 * Math.abs(h - bh) / 2); ctx.rotate(angle); ctx.drawImage(img, -iw / 2, -ih / 2, iw, ih); ctx.restore();
       }
       if (guides) for (const id of slots) { const [x, y, w, h] = zones[id]; ctx.strokeStyle = id === activeSlot ? "#e01e1e" : "#ffffff80"; ctx.lineWidth = 3; ctx.setLineDash([12, 9]); ctx.strokeRect(x, y, w, h); }
       texture.needsUpdate = true;
     }
-    void draw(); return () => { cancelled = true; };
+    // One redraw per animation frame, however fast a slider fires.
+    frame = requestAnimationFrame(() => { void draw(); });
+    return () => { cancelled = true; cancelAnimationFrame(frame); };
   }, [uploads, transforms, setup, singleSide, activeSlot, guides, canvas, texture, slots]);
 
   const fallback = <div role="status" className="flex h-full items-center justify-center p-8 text-center text-sm text-muted">{nl ? "3D-voorbeeld niet beschikbaar. Herlaad de pagina of probeer een browser met WebGL." : "3D preview unavailable. Reload or use a WebGL-enabled browser."}</div>;
@@ -252,7 +298,7 @@ export function HelmetViewer({ disabled = false, compact = false }: ViewerProps)
 type ControlsProps = { disabled?: boolean };
 
 const SLIDERS = [
-  ["scale", "Size", "Grootte", 20, 100],
+  ["scale", "Size", "Grootte", 20, 200],
   ["x", "Horizontal", "Horizontaal", -100, 100],
   ["y", "Vertical", "Verticaal", -100, 100],
   ["rotation", "Rotation", "Draaien", -180, 180],

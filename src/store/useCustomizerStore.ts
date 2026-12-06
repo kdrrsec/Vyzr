@@ -3,7 +3,7 @@ import type { CustomizerSetupId, SingleSide, SlotUploads, VisorSlotId } from "@/
 import { slotsForSetup } from "@/lib/customizerSetup";
 
 export type DesignTransform = { scale: number; x: number; y: number; rotation: number };
-export const defaultTransform: DesignTransform = { scale: 80, x: 0, y: 0, rotation: 0 };
+export const defaultTransform: DesignTransform = { scale: 100, x: 0, y: 0, rotation: 0 };
 const freshTransforms = () => ({ left: { ...defaultTransform }, right: { ...defaultTransform }, top: { ...defaultTransform } });
 
 type CustomizerState = {
