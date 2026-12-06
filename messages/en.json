@@ -445,7 +445,8 @@
     "artworkBody": "SVG, PNG or JPG, up to 8 MB.\n\nBlack artwork on a transparent or white background engraves best. If a file needs work, we contact you before production.",
     "compatTitle": "Visor compatibility",
     "compatBody": "Choose your helmet from the list. The 3D preview uses an Arai RX7 GP; we check placement for your exact visor.\n\nHelmet not listed? Contact us before ordering.",
-    "returnsTitle": "Returns & cancellations"
+    "returnsTitle": "Returns & cancellations",
+    "designIncludedBody": "Laser engraving of this design on your visor, positioned and checked by us.\n\nA new visor is only included when you choose “Source a visor for me”."
   },
   "Configurator": {
     "step_fulfillment": "Your visor",
@@ -479,5 +480,38 @@
     "zone_left": "Left",
     "zone_right": "Right",
     "zone_top": "Front"
+  },
+  "ShopDesigns": {
+    "metaTitle": "Shop Designs",
+    "metaDescription": "Ready-made laser engraving designs for your motorcycle visor.",
+    "heading": "Shop Designs",
+    "subtitle": "Choose your design. Make it your visor.",
+    "filters": "Filters",
+    "filterCollection": "Collection",
+    "filterStyle": "Design style",
+    "filterPrice": "Price",
+    "filterAvailability": "Availability",
+    "inStock": "In stock",
+    "soldOut": "Sold out",
+    "clearAll": "Clear all",
+    "removeFilter": "Remove filter: {name}",
+    "count": "{count, plural, one {# design} other {# designs}}",
+    "showResults": "Show {count, plural, one {# design} other {# designs}}",
+    "sortLabel": "Sort by",
+    "sortFeatured": "Featured",
+    "sortNewest": "Newest",
+    "sortPriceLow": "Price: low to high",
+    "sortPriceHigh": "Price: high to low",
+    "sortBestSelling": "Best selling",
+    "priceUnder": "Under {price}",
+    "priceBetween": "{min} – {max}",
+    "priceOver": "{price} and up",
+    "priceFrom": "From {price}",
+    "badge360": "360°",
+    "close": "Close",
+    "emptyTitle": "New designs are coming soon.",
+    "emptyCta": "Design your own visor →",
+    "noFilterResults": "No designs match these filters.",
+    "noImage": "No image yet"
   }
 }

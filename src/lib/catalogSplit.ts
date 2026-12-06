@@ -1,4 +1,4 @@
-﻿import { DEFAULT_HANDLE } from "@/lib/routes";
+import { DEFAULT_HANDLE } from "@/lib/routes";
 import type { CatalogProduct } from "@/lib/shopify/storefront";
 
 /**
@@ -22,7 +22,7 @@ export function customVisorPath(withCustomizerAnchor = false): string {
 
 /** Keep only fixed designs in shop / featured grids when split mode is on. */
 export function filterCatalogForShop(products: CatalogProduct[]): CatalogProduct[] {
-  if (!separateCustomFromShop()) return products;
-  const customHandle = getCustomVisorHandle();
-  return products.filter((p) => p.handle !== customHandle);
+  const excluded = new Set(["custom-visor"]);
+  if (separateCustomFromShop()) excluded.add(getCustomVisorHandle());
+  return products.filter((p) => !excluded.has(p.handle));
 }

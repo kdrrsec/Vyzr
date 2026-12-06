@@ -34,6 +34,8 @@ export type ShopifyProduct = {
   handle: string;
   description: string;
   featuredImage: ShopifyImage;
+  /** All product media images in Shopify order (first is usually the featured image). */
+  images: NonNullable<ShopifyImage>[];
   /** 360° turntable: ≥2 image URLs in order (Shopify metafield `custom.product_spin_frames`). */
   spinFrames: string[] | null;
   priceRange: {

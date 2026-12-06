@@ -446,7 +446,8 @@
     "artworkBody": "SVG, PNG of JPG, tot 8 MB.\n\nZwarte artwork op een transparante of witte achtergrond graveert het best. Moet een bestand aangepast worden, dan nemen we vóór productie contact met je op.",
     "compatTitle": "Vizorcompatibiliteit",
     "compatBody": "Kies je helm uit de lijst. De 3D-preview gebruikt een Arai RX7 GP; wij controleren de plaatsing voor jouw vizor.\n\nStaat je helm er niet tussen? Neem vóór je bestelling contact op.",
-    "returnsTitle": "Retour & annuleren"
+    "returnsTitle": "Retour & annuleren",
+    "designIncludedBody": "Lasergravering van dit design op je vizor, door ons geplaatst en gecontroleerd.\n\nEen nieuwe vizor zit er alleen bij als je kiest voor “Lever een vizor voor mij”."
   },
   "Configurator": {
     "step_fulfillment": "Je vizor",
@@ -480,5 +481,38 @@
     "zone_left": "Links",
     "zone_right": "Rechts",
     "zone_top": "Voor"
+  },
+  "ShopDesigns": {
+    "metaTitle": "Shop designs",
+    "metaDescription": "Kant-en-klare lasergraveerontwerpen voor je motorvizor.",
+    "heading": "Shop designs",
+    "subtitle": "Kies je design. Maak het jouw vizor.",
+    "filters": "Filters",
+    "filterCollection": "Collectie",
+    "filterStyle": "Stijl",
+    "filterPrice": "Prijs",
+    "filterAvailability": "Beschikbaarheid",
+    "inStock": "Op voorraad",
+    "soldOut": "Uitverkocht",
+    "clearAll": "Alles wissen",
+    "removeFilter": "Filter verwijderen: {name}",
+    "count": "{count, plural, one {# design} other {# designs}}",
+    "showResults": "Toon {count, plural, one {# design} other {# designs}}",
+    "sortLabel": "Sorteren",
+    "sortFeatured": "Uitgelicht",
+    "sortNewest": "Nieuwste",
+    "sortPriceLow": "Prijs: laag naar hoog",
+    "sortPriceHigh": "Prijs: hoog naar laag",
+    "sortBestSelling": "Best verkocht",
+    "priceUnder": "Onder {price}",
+    "priceBetween": "{min} – {max}",
+    "priceOver": "{price} en hoger",
+    "priceFrom": "Vanaf {price}",
+    "badge360": "360°",
+    "close": "Sluiten",
+    "emptyTitle": "Nieuwe designs komen binnenkort.",
+    "emptyCta": "Ontwerp je eigen vizor →",
+    "noFilterResults": "Geen designs met deze filters.",
+    "noImage": "Nog geen afbeelding"
   }
 }

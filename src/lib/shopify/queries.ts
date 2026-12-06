@@ -11,6 +11,14 @@ export const PRODUCT_BY_HANDLE = `
         width
         height
       }
+      images(first: 8) {
+        nodes {
+          url
+          altText
+          width
+          height
+        }
+      }
       metafields(
         identifiers: [
           { namespace: "custom", key: "visor_config_mode" },
@@ -67,33 +75,6 @@ export const PRODUCTS_FEATURED = `
           minVariantPrice {
             amount
             currencyCode
-          }
-        }
-      }
-    }
-  }
-`;
-
-export const COLLECTION_BY_HANDLE = `
-  query CollectionByHandle($handle: String!, $first: Int!) {
-    collection(handle: $handle) {
-      title
-      description
-      products(first: $first, sortKey: CREATED, reverse: true) {
-        nodes {
-          id
-          title
-          handle
-          tags
-          featuredImage {
-            url
-            altText
-          }
-          priceRange {
-            minVariantPrice {
-              amount
-              currencyCode
-            }
           }
         }
       }

@@ -8,7 +8,6 @@ import {
   CART_LINES_ADD,
   CART_LINES_REMOVE,
   CART_LINES_UPDATE,
-  COLLECTION_BY_HANDLE,
   PRODUCT_BY_HANDLE,
   PRODUCTS_FEATURED,
   PRODUCTS_SEARCH,
@@ -82,6 +81,7 @@ export async function getProductByHandle(handle: string): Promise<ShopifyProduct
       handle: string;
       description: string;
       featuredImage: ShopifyProduct["featuredImage"];
+      images: { nodes: ShopifyProduct["images"] };
       metafields: ({
         key: string;
         value: string;
@@ -98,7 +98,7 @@ export async function getProductByHandle(handle: string): Promise<ShopifyProduct
   const p = data.product;
   if (!p) return null;
 
-  const visor = buildVisorProductConfig(p.metafields ?? [], p.featuredImage);
+  const visor = buildVisorProductConfig(p.metafields ?? [], p.featuredImage, p.handle);
   const spinFrames = parseProductSpinFrames(p.metafields ?? []);
 
   return {
@@ -107,6 +107,7 @@ export async function getProductByHandle(handle: string): Promise<ShopifyProduct
     handle: p.handle,
     description: p.description,
     featuredImage: p.featuredImage,
+    images: p.images?.nodes ?? [],
     spinFrames,
     priceRange: p.priceRange,
     variants: p.variants.nodes,
@@ -165,56 +166,6 @@ export async function getCatalogProducts(first = 24): Promise<CatalogProduct[]> 
     revalidate: 60,
   });
   return data.products.nodes;
-}
-
-/** Visor shop listing: optional Shopify collection (`NEXT_PUBLIC_SHOPIFY_VISORS_COLLECTION_HANDLE`), else all best-selling products. */
-export async function getVisorCatalogPage(first = 24): Promise<{
-  title: string;
-  description: string | null;
-  products: CatalogProduct[];
-}> {
-  const handle =
-    typeof process.env.NEXT_PUBLIC_SHOPIFY_VISORS_COLLECTION_HANDLE === "string"
-      ? process.env.NEXT_PUBLIC_SHOPIFY_VISORS_COLLECTION_HANDLE.trim()
-      : "";
-
-  type CollR = {
-    collection: {
-      title: string;
-      description: string;
-      products: { nodes: CatalogProduct[] };
-    } | null;
-  };
-
-  if (handle) {
-    try {
-      const data = await storefrontRequest<CollR>(
-        COLLECTION_BY_HANDLE,
-        { handle, first },
-        { revalidate: 60 }
-      );
-      const c = data.collection;
-      if (c?.products.nodes.length) {
-        return {
-          title: c.title,
-          description: c.description || null,
-          products: c.products.nodes,
-        };
-      }
-    } catch {
-      /* fallback below */
-    }
-  }
-
-  const products = await getCatalogProducts(first);
-  if (products.length === 0) {
-    console.warn("[shopify] Storefront API returned 0 products. Check that products are Active and published to this token's sales channel.");
-  }
-  return {
-    title: "",
-    description: null,
-    products,
-  };
 }
 
 export type CartCreateLine = {

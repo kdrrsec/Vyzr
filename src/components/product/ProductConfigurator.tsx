@@ -8,7 +8,7 @@ import { CustomVisorConfigurator } from "@/components/product/CustomVisorConfigu
 import { HelmetPicker } from "@/components/product/HelmetPicker";
 import { OrderPriceBreakdown } from "@/components/product/OrderPriceBreakdown";
 import { ProductDescription } from "@/components/product/ProductDescription";
-import { ProductHeroImage } from "@/components/product/ProductHeroImage";
+import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductInfoAccordions } from "@/components/product/ProductInfoAccordions";
 import { VisorFulfillmentPicker } from "@/components/product/VisorFulfillmentPicker";
 import { buildCustomUploadLineAttributes } from "@/lib/designUpload/lineAttributes";
@@ -25,10 +25,6 @@ import {
   type VisorFulfillmentId,
 } from "@/lib/visorFulfillment";
 import { useCustomizerStore } from "@/store/useCustomizerStore";
-
-function firstAvailableVariant(product: ShopifyProduct) {
-  return product.variants.find((v) => v.availableForSale) ?? product.variants[0] ?? null;
-}
 
 type Props = {
   product: ShopifyProduct;
@@ -61,10 +57,9 @@ export function ProductConfigurator({
   const isStandard = product.visor.mode === "standard";
   const isCustomUpload = product.visor.mode === "custom_upload";
 
-  // Custom visors start with no fulfillment chosen (step 1 of the configurator); standard products default to send-in.
-  const [fulfillmentChoice, setFulfillmentChoice] = useState<VisorFulfillmentId | null>(
-    isCustomUpload ? null : "own_visor"
-  );
+  // Nothing is preselected: each choice reveals the next step.
+  const [fulfillmentChoice, setFulfillmentChoice] = useState<VisorFulfillmentId | null>(null);
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const fulfillment: VisorFulfillmentId = fulfillmentChoice ?? "own_visor";
   const [selectedVisorId, setSelectedVisorId] = useState<string | null>(null);
   const [calendlyBooked, setCalendlyBooked] = useState(false);
@@ -75,7 +70,8 @@ export function ProductConfigurator({
 
   useEffect(() => {
     setSelectedVisorId(null);
-    setFulfillmentChoice(isCustomUpload ? null : "own_visor");
+    setFulfillmentChoice(null);
+    setSelectedVariantId(null);
     setCalendlyBooked(false);
     setIpConfirmed(false);
     setVisorTermsConfirmed(false);
@@ -125,8 +121,12 @@ export function ProductConfigurator({
     if (isCustomUpload) {
       return setup ? findVariantForCustomizerSetup(product.variants, setup) : null;
     }
-    return firstAvailableVariant(product);
-  }, [product, isCustomUpload, setup]);
+    if (product.variants.length === 1) return product.variants[0];
+    return product.variants.find((v) => v.id === selectedVariantId) ?? null;
+  }, [product, isCustomUpload, setup, selectedVariantId]);
+
+  // Ready-made designs: a package choice only when Shopify has more than one variant.
+  const hasPackageChoice = !isCustomUpload && product.variants.length > 1;
 
   useEffect(() => {
     reset();
@@ -376,90 +376,143 @@ export function ProductConfigurator({
     );
   }
 
+  const designStartingPrice = (() => {
+    const pool = product.variants.some((v) => v.availableForSale)
+      ? product.variants.filter((v) => v.availableForSale)
+      : product.variants;
+    if (!pool.length) return null;
+    const lowest = pool.reduce((a, b) => (Number.parseFloat(b.price.amount) < Number.parseFloat(a.price.amount) ? b : a));
+    return formatMoney(lowest.price.amount, lowest.price.currencyCode);
+  })();
+  const packageDone = !hasPackageChoice || Boolean(variant);
+  const designCheckoutReady =
+    !orderingUnavailable &&
+    Boolean(variant?.availableForSale) &&
+    fulfillmentChoice !== null &&
+    fulfillmentReady &&
+    !checkoutDisabledForCalendly &&
+    visorTermsReady;
+  const stepTitle = "mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-foreground";
+
   return (
     <div>
-    <section className="bg-background py-14">
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
-      <div className="grid gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
-        <ProductHeroImage product={product} />
-
-        <div>
-          <h1 className="text-4xl font-semibold tracking-tightest text-foreground md:text-5xl">
-            {product.title}
-          </h1>
-          <div className="mt-6">
-            {orderingUnavailable ? null : engravingPrice &&
-            (fulfillment === "vyzr_supplies_visor" || engravingPrice.showDiscount) ? (
-              <OrderPriceBreakdown
-                engravingBase={engravingPrice.base}
-                engravingDiscounted={engravingPrice.discounted}
-                currency={engravingPrice.currency}
-                showEngravingDiscount={engravingPrice.showDiscount}
-                visorSeparate={fulfillment === "vyzr_supplies_visor"}
-              />
-            ) : (
-              <p className="text-2xl font-light text-foreground">{price}</p>
-            )}
+      <section className="mx-auto max-w-6xl px-4 pb-14 pt-6 md:px-6 md:pt-10">
+        <div className="grid gap-10 lg:grid-cols-[55fr_45fr] lg:items-start lg:gap-12">
+          <div className="lg:sticky lg:top-24">
+            <ProductGallery product={product} />
           </div>
 
-          <div className="mt-8 space-y-8">
-            <VisorFulfillmentPicker value={fulfillment} onChange={onFulfillmentChange} showDiscount={engravingDiscountEnabled} />
-            <div className="border-t border-black/10 pt-8 dark:border-white/10">
-              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-foreground">
-                {t("visorSelectLabel")}
-              </p>
-              <HelmetPicker value={selectedVisorId} onChange={onSelectedVisorIdChange} />
-              {fulfillment === "vyzr_supplies_visor" && selectedVisor ? (
-                <label className="mt-5 flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-foreground">
-                  <input
-                    type="checkbox"
-                    required
-                    checked={visorTermsConfirmed}
-                    onChange={(e) => setVisorTermsConfirmed(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
-                  />
-                  <span>{tcfg("visorTerms")}</span>
-                </label>
-              ) : null}
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tightest text-foreground md:text-4xl">{product.title}</h1>
+            <div className="mt-2">
+              {orderingUnavailable ? null : engravingPrice && (fulfillment === "vyzr_supplies_visor" || engravingPrice.showDiscount) ? (
+                <OrderPriceBreakdown
+                  engravingBase={engravingPrice.base}
+                  engravingDiscounted={engravingPrice.discounted}
+                  currency={engravingPrice.currency}
+                  showEngravingDiscount={engravingPrice.showDiscount}
+                  visorSeparate={fulfillment === "vyzr_supplies_visor"}
+                />
+              ) : (
+                <p className="text-2xl font-light tabular-nums text-foreground">
+                  {engravingPrice ? price : designStartingPrice ? t("priceFrom", { price: designStartingPrice }) : ""}
+                </p>
+              )}
             </div>
-            {calendlySlot}
+
             {product.description?.trim() ? (
-              <div className="border-t border-black/10 dark:border-white/10 pt-8">
+              <div className="mt-6 text-sm text-muted">
                 <ProductDescription html={product.description} />
               </div>
             ) : null}
+
+            <div className="mt-8 space-y-8">
+              {hasPackageChoice ? (
+                <div className="border-t border-black/10 pt-8 dark:border-white/10">
+                  <p className={stepTitle}>{tcfg("step_package")}</p>
+                  <div role="radiogroup" aria-label={tcfg("step_package")} className="grid gap-2 sm:grid-cols-2">
+                    {product.variants.map((v) => {
+                      const selected = variant?.id === v.id;
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          disabled={!v.availableForSale}
+                          onClick={() => setSelectedVariantId(v.id)}
+                          className={`flex min-h-[3.5rem] items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                            selected
+                              ? "border-accent bg-accent/[0.06]"
+                              : "border-black/12 hover:border-black/30 dark:border-white/12 dark:hover:border-white/30"
+                          }`}
+                        >
+                          <span className="text-sm font-medium text-foreground">{v.title}</span>
+                          <span className="shrink-0 text-sm tabular-nums text-muted">
+                            {v.availableForSale ? formatMoney(v.price.amount, v.price.currencyCode) : t("packageUnavailable")}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+
+              {packageDone ? (
+                <div className="border-t border-black/10 pt-8 dark:border-white/10">
+                  <p className={stepTitle}>{t("fulfillmentLabel")}</p>
+                  <VisorFulfillmentPicker bare value={fulfillmentChoice} onChange={onFulfillmentChange} showDiscount={engravingDiscountEnabled} />
+                </div>
+              ) : null}
+
+              {packageDone && fulfillmentChoice ? (
+                <div className="border-t border-black/10 pt-8 dark:border-white/10">
+                  <p className={stepTitle}>{t("visorSelectLabel")}</p>
+                  <HelmetPicker value={selectedVisorId} onChange={onSelectedVisorIdChange} />
+                  {fulfillment === "vyzr_supplies_visor" && selectedVisor ? (
+                    <label className="mt-5 flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-foreground">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={visorTermsConfirmed}
+                        onChange={(e) => setVisorTermsConfirmed(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
+                      />
+                      <span>{tcfg("visorTerms")}</span>
+                    </label>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {packageDone && fulfillmentChoice && selectedVisor ? calendlySlot : null}
+            </div>
+
+            <div className="mt-10">
+              {variant || hasPackageChoice ? (
+                <CheckoutButton
+                  variantId={variant?.id ?? ""}
+                  lineAttributes={lineAttributes}
+                  extraCartLines={extraCartLines}
+                  applyVyzrSuppliesDiscount={applyVyzrSuppliesDiscount}
+                  isDropoff={isDropoff}
+                  disabled={!designCheckoutReady}
+                />
+              ) : (
+                <p className="text-sm text-accent">{t("unavailable")}</p>
+              )}
+              {orderingUnavailable ? (
+                <p className="mt-3 text-xs text-accent" role="alert">{t("orderingUnavailable")}</p>
+              ) : fulfillmentChoice && !fulfillmentReady ? (
+                <p className="mt-3 text-xs text-muted">{t("visorSelectRequired")}</p>
+              ) : fulfillmentReady && checkoutDisabledForCalendly ? (
+                <p className="mt-3 text-xs text-muted">{t("calendlyRequired")}</p>
+              ) : null}
+            </div>
           </div>
-
-          <div className="mt-10">
-            {variant ? (
-              <CheckoutButton
-                variantId={variant.id}
-                lineAttributes={lineAttributes}
-                extraCartLines={extraCartLines}
-                applyVyzrSuppliesDiscount={applyVyzrSuppliesDiscount}
-                isDropoff={isDropoff}
-                disabled={orderingUnavailable || !fulfillmentReady || checkoutDisabledForCalendly || !visorTermsReady}
-              />
-            ) : (
-              <p className="text-sm text-accent">{t("unavailable")}</p>
-            )}
-          </div>
-
-          {orderingUnavailable ? (
-            <p className="mt-3 text-xs text-accent" role="alert">{t("orderingUnavailable")}</p>
-          ) : !fulfillmentReady ? (
-            <p className="mt-3 text-xs text-muted">{t("visorSelectRequired")}</p>
-          ) : null}
-          {fulfillmentReady && checkoutDisabledForCalendly ? (
-            <p className="mt-3 text-xs text-muted">{t("calendlyRequired")}</p>
-          ) : null}
-
         </div>
-      </div>
-      </div>
-    </section>
+      </section>
 
-      <ProductInfoAccordions />
+      <ProductInfoAccordions kind="design" />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-﻿import { getDemoSpinFrames } from "@/lib/demoSpinFrames";
+import { getDemoSpinFrames } from "@/lib/demoSpinFrames";
 import { PLACEHOLDER } from "@/lib/placeholders";
 import type { ShopifyProduct } from "@/lib/shopify/types";
 
@@ -15,6 +15,7 @@ export const DEMO_PRODUCT: ShopifyProduct = {
     width: 1179,
     height: 1479,
   },
+  images: [],
   spinFrames: getDemoSpinFrames(),
   priceRange: {
     minVariantPrice: { amount: "49", currencyCode: "EUR" },
@@ -68,6 +69,7 @@ export const DEMO_DESIGN_PRODUCT: ShopifyProduct = {
     width: 800,
     height: 600,
   },
+  images: [],
   spinFrames: null,
   priceRange: {
     minVariantPrice: { amount: "89", currencyCode: "EUR" },

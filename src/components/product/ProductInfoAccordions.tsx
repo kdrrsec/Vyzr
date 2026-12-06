@@ -14,9 +14,10 @@ const ITEMS = [
   { id: "payment", ns: "Faq", title: "q7", body: "a7" },
 ] as const;
 
-/** Secondary product information, collapsed below the configurator. */
-export function ProductInfoAccordions() {
+/** Secondary product information, collapsed below the configurator. Ready-made designs skip the artwork items. */
+export function ProductInfoAccordions({ kind = "custom" }: { kind?: "custom" | "design" }) {
   const t = useTranslations();
+  const items = ITEMS.filter((item) => kind === "custom" || item.id !== "artwork");
 
   return (
     <section className="mx-auto max-w-6xl px-4 pb-20 md:px-6">
@@ -25,11 +26,14 @@ export function ProductInfoAccordions() {
           {t("ProductInfo.heading")}
         </h2>
         <Accordion
-          items={ITEMS.map((item) => ({
-            id: item.id,
-            title: t(`${item.ns}.${item.title}`),
-            content: <Paragraphs text={t(item.body.includes(".") ? item.body : `${item.ns}.${item.body}`)} />,
-          }))}
+          items={items.map((item) => {
+            const body = kind === "design" && item.id === "included" ? "designIncludedBody" : item.body;
+            return {
+              id: item.id,
+              title: t(`${item.ns}.${item.title}`),
+              content: <Paragraphs text={t(body.includes(".") ? body : `${item.ns}.${body}`)} />,
+            };
+          })}
         />
       </div>
     </section>
