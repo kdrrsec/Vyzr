@@ -3,15 +3,12 @@
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { formatMoney } from "@/lib/money";
 import { PATHS } from "@/lib/routes";
 import { getVisorById, visorsByBrand } from "@/lib/visorCatalog";
 
 type Props = {
   value: string | null;
   onChange: (id: string | null) => void;
-  /** Show the visor price per model (when VYZR sources the visor). */
-  showPrices?: boolean;
 };
 
 const selectClass =
@@ -22,7 +19,7 @@ const chevron = {
     "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E\")",
 };
 
-export function HelmetPicker({ value, onChange, showPrices = false }: Props) {
+export function HelmetPicker({ value, onChange }: Props) {
   const t = useTranslations("Configurator");
   const groups = useMemo(() => visorsByBrand(), []);
   const selected = getVisorById(value);
@@ -68,7 +65,6 @@ export function HelmetPicker({ value, onChange, showPrices = false }: Props) {
             {models.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.helmet}
-                {showPrices ? ` · ${formatMoney(String(m.priceEUR), "EUR")}` : ""}
               </option>
             ))}
           </select>

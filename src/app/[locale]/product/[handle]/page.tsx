@@ -5,6 +5,7 @@ import { DEMO_PRODUCT, getDemoProductByHandle } from "@/lib/demoProduct";
 import { DEFAULT_HANDLE } from "@/lib/routes";
 import { getShopifyConfig } from "@/lib/shopify/config";
 import { getProductByHandle } from "@/lib/shopify/storefront";
+import { vyzrSuppliesDiscountCode } from "@/lib/visorFulfillment";
 import { notFound } from "next/navigation";
 
 type Props = { params: Promise<{ locale: string; handle: string }> };
@@ -59,5 +60,11 @@ export default async function ProductPage({ params }: Props) {
     product = demo;
   }
 
-  return <ProductConfigurator product={product} orderingUnavailable={shopifyUnavailable} />;
+  return (
+    <ProductConfigurator
+      product={product}
+      orderingUnavailable={shopifyUnavailable}
+      engravingDiscountEnabled={Boolean(vyzrSuppliesDiscountCode())}
+    />
+  );
 }

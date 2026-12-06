@@ -5,12 +5,13 @@ import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { HelmetPicker } from "@/components/product/HelmetPicker";
+import type { PackageOffer } from "@/components/product/ProductConfigurator";
 import { OrderPriceBreakdown } from "@/components/product/OrderPriceBreakdown";
 import { VisorFulfillmentPicker } from "@/components/product/VisorFulfillmentPicker";
 import { formatMoney } from "@/lib/money";
 import { getVisorById } from "@/lib/visorCatalog";
 import type { CustomizerSetupId, SingleSide } from "@/lib/customizerSetup";
-import { SETUP_PRICES_EUR, slotsForSetup } from "@/lib/customizerSetup";
+import { slotsForSetup } from "@/lib/customizerSetup";
 import type { VisorFulfillmentId } from "@/lib/visorFulfillment";
 import { useCustomizerStore } from "@/store/useCustomizerStore";
 
@@ -30,7 +31,10 @@ type EngravingPrice = {
 
 type Props = {
   title: string;
-  price: string;
+  /** Lowest orderable Shopify variant price, or null when Shopify prices aren't available. */
+  startingPrice: string | null;
+  packageOffers: Partial<Record<CustomizerSetupId, PackageOffer>>;
+  discountEnabled: boolean;
   engravingPrice: EngravingPrice | null;
   fulfillment: VisorFulfillmentId | null;
   onFulfillmentChange: (value: VisorFulfillmentId) => void;
@@ -51,7 +55,9 @@ type Props = {
 /** Guided, step-by-step configurator for custom_upload products, next to the sticky 3D viewer. */
 export function CustomVisorConfigurator({
   title,
-  price,
+  startingPrice,
+  packageOffers,
+  discountEnabled,
   engravingPrice,
   fulfillment,
   onFulfillmentChange,
@@ -160,20 +166,17 @@ export function CustomVisorConfigurator({
     : null;
   const totalLabel =
     setup && engravingPrice && engravingAmount
-      ? formatMoney(
-          (Number.parseFloat(engravingAmount) + (isSupply && selectedVisor ? selectedVisor.priceEUR : 0)).toFixed(2),
-          engravingPrice.currency
-        )
-      : price;
+      ? formatMoney(engravingAmount, engravingPrice.currency)
+      : startingPrice
+        ? tp("priceFrom", { price: startingPrice })
+        : "";
 
   const summaries: Record<Exclude<StepId, "review">, string> = {
     fulfillment: fulfillment ? tp(`fulfillment_${fulfillment}_title`) : "",
     package: setup
       ? `${tc(`setupName_${setup}`)}${setup === "single" ? ` · ${tc(singleSide === "left" ? "singleSideLeft" : "singleSideRight")}` : ""}`
       : "",
-    helmet: selectedVisor
-      ? `${selectedVisor.brand} ${selectedVisor.helmet}${isSupply ? ` · ${formatMoney(String(selectedVisor.priceEUR), "EUR")}` : ""}`
-      : "",
+    helmet: selectedVisor ? `${selectedVisor.brand} ${selectedVisor.helmet}` : "",
     artwork: t("zonesAdded", { done: uploadedCount, total: slots.length }),
   };
 
@@ -184,6 +187,7 @@ export function CustomVisorConfigurator({
     fulfillment: (
       <VisorFulfillmentPicker
         bare
+        showDiscount={discountEnabled}
         value={fulfillment}
         onChange={(id) => {
           onFulfillmentChange(id);
@@ -196,17 +200,20 @@ export function CustomVisorConfigurator({
         <div role="radiogroup" aria-label={t("step_package")} className="grid gap-x-3 gap-y-5 pt-2 sm:grid-cols-3">
           {SETUPS.map((id) => {
             const selected = setup === id;
+            const offer = packageOffers[id];
+            const unavailable = !offer?.available;
             return (
               <button
                 key={id}
                 type="button"
                 role="radio"
                 aria-checked={selected}
+                disabled={unavailable}
                 onClick={() => {
                   setSetup(id);
                   if (id !== "single" || sideChosen) requestAdvance();
                 }}
-                className={`relative flex flex-col rounded-xl border px-4 py-4 text-left transition-colors ${
+                className={`relative flex flex-col rounded-xl border px-4 py-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
                   selected
                     ? "border-accent bg-accent/[0.06]"
                     : "border-black/12 hover:border-black/30 dark:border-white/12 dark:hover:border-white/30"
@@ -218,7 +225,12 @@ export function CustomVisorConfigurator({
                   </span>
                 ) : null}
                 <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">{tc(`setupName_${id}`)}</span>
-                <span className="mt-2 text-xl font-semibold tabular-nums text-foreground">€{SETUP_PRICES_EUR[id]}</span>
+                <span className="mt-2 text-xl font-semibold tabular-nums text-foreground">
+                  {offer ? formatMoney(offer.amount, offer.currency) : "–"}
+                </span>
+                {unavailable ? (
+                  <span className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-accent">{tp("packageUnavailable")}</span>
+                ) : null}
                 <span className="mt-1 text-xs text-muted">{tc(`setupDesc_${id}`)}</span>
               </button>
             );
@@ -260,7 +272,6 @@ export function CustomVisorConfigurator({
     helmet: (
       <HelmetPicker
         value={selectedVisorId}
-        showPrices={isSupply}
         onChange={(id) => {
           onSelectedVisorIdChange(id);
           if (id) requestAdvance();
@@ -298,7 +309,7 @@ export function CustomVisorConfigurator({
             engravingDiscounted={engravingPrice.discounted}
             currency={engravingPrice.currency}
             showEngravingDiscount={engravingPrice.showDiscount}
-            visor={isSupply ? selectedVisor : null}
+            visorSeparate={isSupply}
           />
         ) : null}
 

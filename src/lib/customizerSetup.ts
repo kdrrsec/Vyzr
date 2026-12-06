@@ -6,12 +6,6 @@ export type SingleSide = "left" | "right";
 
 export type SlotUploads = Record<VisorSlotId, string | null>;
 
-export const SETUP_PRICES_EUR: Record<CustomizerSetupId, number> = {
-  single: 49,
-  double: 89,
-  full: 149,
-};
-
 export function slotsForSetup(
   setup: CustomizerSetupId,
   singleSide: SingleSide = "left"

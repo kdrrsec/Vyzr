@@ -1,4 +1,4 @@
-﻿import Image from "next/image";
+import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { separateCustomFromShop, getCustomVisorHandle } from "@/lib/catalogSplit";
@@ -9,7 +9,8 @@ type Item = {
   title: string;
   handle: string;
   featuredImage: { url: string; altText: string | null } | null;
-  priceRange: { minVariantPrice: { amount: string; currencyCode: string } };
+  /** Only Shopify products carry a price; placeholder cards show none. */
+  priceRange?: { minVariantPrice: { amount: string; currencyCode: string } };
 };
 
 export async function FeaturedDesigns({ products }: { products: Item[] }) {
@@ -22,19 +23,16 @@ export async function FeaturedDesigns({ products }: { products: Item[] }) {
       title: t("fallbackTitle1"),
       handle: splitCustom ? "thorns-and-roses-visor" : DEFAULT_HANDLE,
       featuredImage: { url: PLACEHOLDER.product1, altText: null },
-      priceRange: { minVariantPrice: { amount: "49", currencyCode: "EUR" } },
     },
     {
       title: t("fallbackTitle2"),
       handle: splitCustom ? "thorns-and-roses-visor" : DEFAULT_HANDLE,
       featuredImage: { url: PLACEHOLDER.product2, altText: null },
-      priceRange: { minVariantPrice: { amount: "49", currencyCode: "EUR" } },
     },
     {
       title: t("fallbackTitle3"),
       handle: splitCustom ? "thorns-and-roses-visor" : DEFAULT_HANDLE,
       featuredImage: { url: PLACEHOLDER.product3, altText: null },
-      priceRange: { minVariantPrice: { amount: "59", currencyCode: "EUR" } },
     },
   ];
 
@@ -72,11 +70,13 @@ export async function FeaturedDesigns({ products }: { products: Item[] }) {
           {list.map((p, index) => {
             const ph = [PLACEHOLDER.product1, PLACEHOLDER.product2, PLACEHOLDER.product3] as const;
             const imgUrl = p.featuredImage?.url?.trim() || ph[index % ph.length];
-            const price = new Intl.NumberFormat(undefined, {
-              style: "currency",
-              currency: p.priceRange.minVariantPrice.currencyCode,
-              maximumFractionDigits: 0,
-            }).format(Number.parseFloat(p.priceRange.minVariantPrice.amount));
+            const price = p.priceRange
+              ? new Intl.NumberFormat(undefined, {
+                  style: "currency",
+                  currency: p.priceRange.minVariantPrice.currencyCode,
+                  maximumFractionDigits: 2,
+                }).format(Number.parseFloat(p.priceRange.minVariantPrice.amount))
+              : null;
 
             return (
               <Link

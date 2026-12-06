@@ -89,12 +89,13 @@
     "heroEyebrow": "Voor echte rijders gebouwd",
     "heroTitle": "Geen standaard. Van jou.",
     "heroLead": "Custom engraving op je motorvizor.",
-    "heroMeta": "Vanaf €49 · Retour met track & trace · Ontwerp gecontroleerd vóór gravering",
+    "heroMeta": "Retour met track & trace · Ontwerp gecontroleerd vóór gravering",
     "heroCta": "Personaliseer je vizor →",
     "heroCtaShop": "Shop designs →",
     "heroCtaCustom": "Upload je ontwerp →",
     "heroSecondary": "Bekijk dienst & prijs →",
-    "heroImageAlt": "custom visor design"
+    "heroImageAlt": "custom visor design",
+    "heroMetaFrom": "Vanaf {price}"
   },
   "Featured": {
     "title": "Echte designs. Echte rijders.",
@@ -131,7 +132,7 @@
     "delivery1Highlight2": "Retourverzending met track & trace",
     "delivery1Highlight3": "Klant stuurt vizor naar ons",
     "delivery2Title": "Lokaal inleveren",
-    "delivery2Body": "Breng je vizor langs op afspraak. 10% korting op de gravering.",
+    "delivery2Body": "Breng je vizor langs op afspraak.",
     "delivery2Highlight1": "Alleen op afspraak",
     "delivery2Highlight2": "Snellere doorlooptijd",
     "delivery2Highlight3": "Persoonlijke service",
@@ -146,7 +147,7 @@
     "reviewNote": "Elk ontwerp wordt gecontroleerd vóór gravering.",
     "startOrder": "Start je bestelling",
     "deliverySourceTitle": "Wij leveren je vizor",
-    "deliverySourceBody": "Wij kopen de juiste vizor voor je helm en graveren hem. Vizor apart geprijsd, 10% korting op de gravering."
+    "deliverySourceBody": "Wij kopen de juiste vizor voor je helm en graveren hem. De vizor wordt apart geprijsd."
   },
   "BeforeAfter": {
     "title": "Jouw vizor vóór en ná onze gravering",
@@ -288,8 +289,8 @@
     "attrHelmet": "Helm / vizor",
     "attrFulfillment": "Vizor-bezorging",
     "attrFulfillmentOwn": "Ik stuur mijn eigen vizor",
-    "attrFulfillmentVyzr": "VYZR levert nieuw vizor (10% korting op gravering)",
-    "attrFulfillmentDropoff": "Persoonlijk inleveren op afspraak (10% korting)",
+    "attrFulfillmentVyzr": "VYZR levert nieuwe vizor",
+    "attrFulfillmentDropoff": "Persoonlijk inleveren op afspraak",
     "attrDropoffBooking": "Boekingslink inlevering",
     "attrVisorCostSeparate": "Vizorkosten apart bij checkout",
     "attrVisorModel": "Vizormodel",
@@ -319,7 +320,7 @@
     "visorSelectRequired": "Selecteer een vizor voordat je toevoegt aan de mand.",
     "priceLineEngraving": "Graveringsdienst",
     "priceLineVisor": "Vervangend vizor",
-    "priceLineTotal": "Geschat totaal",
+    "priceLineTotal": "Totaal",
     "priceBreakdownCheckoutNote": "Vizorprijs is opgenomen in je ordergegevens bij Shopify checkout.",
     "visorCostSeparate": "Vizorkosten worden apart berekend bij Shopify checkout.",
     "helmetNoteLabel": "Jouw helm & vizor",
@@ -340,7 +341,10 @@
     "uploadNotConfigured": "Artwork uploaden is tijdelijk niet mogelijk. Probeer het later opnieuw of neem contact op.",
     "attrIpDeclaration": "Rechten artwork",
     "attrConfirmedByCustomer": "Bevestigd door klant",
-    "orderingUnavailable": "Bestellen is tijdelijk niet mogelijk. Probeer het over een paar minuten opnieuw of neem contact op."
+    "orderingUnavailable": "Bestellen is tijdelijk niet mogelijk. Probeer het over een paar minuten opnieuw of neem contact op.",
+    "visorPricedSeparately": "De vizor zelf wordt apart geprijsd en zit niet in dit totaal.",
+    "packageUnavailable": "Niet beschikbaar",
+    "priceFrom": "Vanaf {price}"
   },
   "Customizer": {
     "step1Title": "Kies setup",
@@ -374,9 +378,6 @@
     "notePreview": "Alleen een preview. Elk ontwerp wordt vóór gravering gecontroleerd.",
     "noteReview": "We bekijken elk ontwerp vóór we graveren.",
     "addToCartLong": "In winkelwagen →",
-    "setupSummary_single": "Eén zijde · €49",
-    "setupSummary_double": "Twee zijden · €89",
-    "setupSummary_full": "Volledige custom · €149",
     "cartSlot_left": "Ontwerp links",
     "cartSlot_right": "Ontwerp rechts",
     "cartSlot_top": "Ontwerp boven (voor)",

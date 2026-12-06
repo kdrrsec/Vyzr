@@ -1,4 +1,4 @@
-﻿import { getShopifyConfig } from "./config";
+import { getShopifyConfig } from "./config";
 import { shopifyFetchInit } from "./fetch";
 import {
   CART_CREATE,
@@ -112,6 +112,28 @@ export async function getProductByHandle(handle: string): Promise<ShopifyProduct
     variants: p.variants.nodes,
     visor,
   };
+}
+
+/** Lowest price among orderable variants of a product (else among all), refreshed every 60s. */
+export async function getProductStartingPrice(handle: string): Promise<{ amount: string; currencyCode: string } | null> {
+  type R = {
+    product: {
+      variants: { nodes: { availableForSale: boolean; price: { amount: string; currencyCode: string } }[] };
+    } | null;
+  };
+  const data = await storefrontRequest<R>(
+    `query ProductStartingPrice($handle: String!) {
+      product(handle: $handle) {
+        variants(first: 25) { nodes { availableForSale price { amount currencyCode } } }
+      }
+    }`,
+    { handle },
+    { revalidate: 60 }
+  );
+  const variants = data.product?.variants.nodes ?? [];
+  const pool = variants.some((v) => v.availableForSale) ? variants.filter((v) => v.availableForSale) : variants;
+  if (!pool.length) return null;
+  return pool.reduce((a, b) => (Number.parseFloat(b.price.amount) < Number.parseFloat(a.price.amount) ? b : a)).price;
 }
 
 export type CatalogProduct = {

@@ -89,12 +89,13 @@
     "heroEyebrow": "Built for real riders",
     "heroTitle": "Not stock. Yours.",
     "heroLead": "Custom engraving on your motorcycle visor.",
-    "heroMeta": "From €49 · Tracked return shipping · Design checked before engraving",
+    "heroMeta": "Tracked return shipping · Design checked before engraving",
     "heroCta": "Customize your visor →",
     "heroCtaShop": "Shop designs →",
     "heroCtaCustom": "Upload your design →",
     "heroSecondary": "View service & price →",
-    "heroImageAlt": "custom engraved motorcycle visor"
+    "heroImageAlt": "custom engraved motorcycle visor",
+    "heroMetaFrom": "From {price}"
   },
   "Featured": {
     "title": "Real designs. Real riders.",
@@ -131,7 +132,7 @@
     "delivery1Highlight2": "Tracked return shipping included",
     "delivery1Highlight3": "Customer ships visor to us",
     "delivery2Title": "Local drop-off",
-    "delivery2Body": "Bring your visor in by appointment. 10% off the engraving.",
+    "delivery2Body": "Bring your visor in by appointment.",
     "delivery2Highlight1": "Appointment only",
     "delivery2Highlight2": "Faster turnaround",
     "delivery2Highlight3": "Personal service",
@@ -146,7 +147,7 @@
     "reviewNote": "Every design is reviewed before engraving.",
     "startOrder": "Start your order",
     "deliverySourceTitle": "We source your visor",
-    "deliverySourceBody": "We buy the right visor for your helmet and engrave it. Visor priced separately, 10% off the engraving."
+    "deliverySourceBody": "We buy the right visor for your helmet and engrave it. The visor is priced separately."
   },
   "BeforeAfter": {
     "title": "Your visor before and after our engraving",
@@ -288,8 +289,8 @@
     "attrHelmet": "Helmet / visor",
     "attrFulfillment": "Visor fulfillment",
     "attrFulfillmentOwn": "I send my own visor",
-    "attrFulfillmentVyzr": "VYZR sources new visor (10% engraving discount)",
-    "attrFulfillmentDropoff": "Drop-off by appointment (10% engraving discount)",
+    "attrFulfillmentVyzr": "VYZR sources new visor",
+    "attrFulfillmentDropoff": "Drop-off by appointment",
     "attrDropoffBooking": "Drop-off booking link",
     "attrVisorCostSeparate": "Visor purchase billed separately at checkout",
     "attrVisorModel": "Visor model",
@@ -319,7 +320,7 @@
     "visorSelectRequired": "Select a visor from the list before adding to cart.",
     "priceLineEngraving": "Engraving service",
     "priceLineVisor": "Replacement visor",
-    "priceLineTotal": "Estimated total",
+    "priceLineTotal": "Total",
     "priceBreakdownCheckoutNote": "Visor price is included in your order details at Shopify checkout.",
     "helmetNoteLabel": "Your helmet & visor",
     "helmetNoteHint": "Same price for every model. We only need to know what you ride so we can match the visor.",
@@ -339,7 +340,10 @@
     "metaFallbackTitle": "Custom Visor",
     "attrIpDeclaration": "Artwork rights",
     "attrConfirmedByCustomer": "Confirmed by customer",
-    "orderingUnavailable": "Ordering is temporarily unavailable. Please try again in a few minutes or contact us."
+    "orderingUnavailable": "Ordering is temporarily unavailable. Please try again in a few minutes or contact us.",
+    "visorPricedSeparately": "The visor itself is priced separately and isn't included in this total.",
+    "packageUnavailable": "Unavailable",
+    "priceFrom": "From {price}"
   },
   "Customizer": {
     "step1Title": "Choose setup",
@@ -373,9 +377,6 @@
     "notePreview": "Preview only. Every design is checked before engraving.",
     "noteReview": "We review every design before engraving.",
     "addToCartLong": "Add to cart →",
-    "setupSummary_single": "Single side · €49",
-    "setupSummary_double": "Double side · €89",
-    "setupSummary_full": "Full customization · €149",
     "cartSlot_left": "Left design",
     "cartSlot_right": "Right design",
     "cartSlot_top": "Top (front) design",

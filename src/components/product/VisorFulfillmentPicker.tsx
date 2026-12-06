@@ -12,6 +12,8 @@ type Props = {
   onChange: (value: VisorFulfillmentId) => void;
   /** Without the section label and divider, for use inside a configurator step. */
   bare?: boolean;
+  /** Only when the engraving discount is actually applied at checkout. */
+  showDiscount?: boolean;
 };
 
 export const FULFILLMENT_OPTIONS: VisorFulfillmentId[] = [
@@ -20,7 +22,7 @@ export const FULFILLMENT_OPTIONS: VisorFulfillmentId[] = [
   "dropoff_visor",
 ];
 
-export function VisorFulfillmentPicker({ value, onChange, bare = false }: Props) {
+export function VisorFulfillmentPicker({ value, onChange, bare = false, showDiscount = false }: Props) {
   const t = useTranslations("Product");
 
   const options = (
@@ -52,7 +54,7 @@ export function VisorFulfillmentPicker({ value, onChange, bare = false }: Props)
               <span className="block text-sm font-medium text-foreground">{t(`fulfillment_${id}_title`)}</span>
               <span className="mt-0.5 block text-xs text-muted">{t(`fulfillment_${id}_body`)}</span>
             </span>
-            {fulfillmentHasEngravingDiscount(id) ? (
+            {showDiscount && fulfillmentHasEngravingDiscount(id) ? (
               <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-accent">
                 {t("fulfillmentDiscount", { percent: VYZR_SUPPLIES_ENGRAVING_DISCOUNT_PERCENT })}
               </span>

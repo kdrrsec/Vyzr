@@ -1,6 +1,5 @@
 import type { VisorCatalogEntry } from "@/lib/visorCatalog";
 import { visorDisplayLabel } from "@/lib/visorCatalog";
-import { formatMoney } from "@/lib/money";
 
 export type VisorFulfillmentId =
   | "own_visor"
@@ -78,10 +77,6 @@ export function buildFulfillmentLineAttributes(
       attrs.push({
         key: labels.attrVisorModel,
         value: visorDisplayLabel(selectedVisor),
-      });
-      attrs.push({
-        key: labels.attrVisorPrice,
-        value: formatMoney(String(selectedVisor.priceEUR), "EUR"),
       });
     } else {
       attrs.push({

@@ -14,8 +14,8 @@ import { VisorFulfillmentPicker } from "@/components/product/VisorFulfillmentPic
 import { buildCustomUploadLineAttributes } from "@/lib/designUpload/lineAttributes";
 import { uploadDesignsForCart } from "@/lib/designUpload/client";
 import { formatMoney } from "@/lib/money";
-import { slotsForSetup } from "@/lib/customizerSetup";
-import { findVariantForCustomizerSetup, pickVariantForCustomizerSetup } from "@/lib/pickVariantForCustomizerSetup";
+import { slotsForSetup, type CustomizerSetupId } from "@/lib/customizerSetup";
+import { findVariantForCustomizerSetup } from "@/lib/pickVariantForCustomizerSetup";
 import type { ShopifyProduct } from "@/lib/shopify/types";
 import { getVisorById } from "@/lib/visorCatalog";
 import {
@@ -35,12 +35,19 @@ type Props = {
   designUploadConfigured?: boolean;
   /** Shopify couldn't be reached, so the product shown is a preview whose variants can't be ordered. */
   orderingUnavailable?: boolean;
+  /** A Shopify discount code exists for the sourcing/drop-off engraving discount, so it is really applied at checkout. */
+  engravingDiscountEnabled?: boolean;
 };
+
+const SETUP_IDS: CustomizerSetupId[] = ["single", "double", "full"];
+
+export type PackageOffer = { variantId: string; amount: string; currency: string; available: boolean };
 
 export function ProductConfigurator({
   product,
   designUploadConfigured = true,
   orderingUnavailable = false,
+  engravingDiscountEnabled = false,
 }: Props) {
   const t = useTranslations("Product");
   const tc = useTranslations("Customizer");
@@ -99,17 +106,27 @@ export function ProductConfigurator({
   );
 
   const isDropoff = fulfillment === "dropoff_visor";
-  const applyVyzrSuppliesDiscount = fulfillment === "vyzr_supplies_visor";
+  // The discount is only shown when the checkout really applies it (see cart action).
+  const discountApplies = engravingDiscountEnabled && fulfillmentHasEngravingDiscount(fulfillment);
+  const applyVyzrSuppliesDiscount = discountApplies;
+
+  // Shopify is the only source of package prices; a preview product (Shopify unreachable) shows none.
+  const packageOffers = useMemo(() => {
+    const offers: Partial<Record<CustomizerSetupId, PackageOffer>> = {};
+    if (!isCustomUpload || orderingUnavailable) return offers;
+    for (const id of SETUP_IDS) {
+      const v = findVariantForCustomizerSetup(product.variants, id);
+      if (v) offers[id] = { variantId: v.id, amount: v.price.amount, currency: v.price.currencyCode, available: v.availableForSale };
+    }
+    return offers;
+  }, [isCustomUpload, orderingUnavailable, product.variants]);
 
   const variant = useMemo(() => {
     if (isCustomUpload) {
-      return pickVariantForCustomizerSetup(product.variants, setup);
-    }
-    if (isStandard) {
-      return firstAvailableVariant(product);
+      return setup ? findVariantForCustomizerSetup(product.variants, setup) : null;
     }
     return firstAvailableVariant(product);
-  }, [product.variants, isCustomUpload, isStandard, setup]);
+  }, [product, isCustomUpload, setup]);
 
   useEffect(() => {
     reset();
@@ -178,7 +195,9 @@ export function ProductConfigurator({
       urls,
       {
         setupKey: t("attrSetup"),
-        setupSummary: tc(`setupSummary_${setup}`),
+        setupSummary: variant
+          ? `${tc(`setupName_${setup}`)} · ${formatMoney(variant.price.amount, variant.price.currencyCode)}`
+          : tc(`setupName_${setup}`),
         slotLeft: tc("cartSlot_left"),
         slotRight: tc("cartSlot_right"),
         slotTop: tc("cartSlot_top"),
@@ -200,6 +219,7 @@ export function ProductConfigurator({
     selectedVisor,
     fulfillmentLabels,
     confirmationAttributes,
+    variant,
     t,
     tc,
   ]);
@@ -207,17 +227,25 @@ export function ProductConfigurator({
   const engravingPrice = useMemo(() => {
     if (!variant) return null;
     const base = variant.price.amount;
-    const discounted = discountedEngravingAmount(base, fulfillment);
+    const discounted = discountApplies ? discountedEngravingAmount(base, fulfillment) : base;
     const currency = variant.price.currencyCode;
-    const showDiscount =
-      fulfillmentHasEngravingDiscount(fulfillment) && discounted !== base;
+    const showDiscount = discountApplies && discounted !== base;
     return {
       base,
       discounted,
       currency,
       showDiscount,
     };
-  }, [variant, fulfillment]);
+  }, [variant, fulfillment, discountApplies]);
+
+  // Lowest price among packages that can be ordered right now (else among all matched packages).
+  const startingPrice = useMemo(() => {
+    const offers = Object.values(packageOffers);
+    const pool = offers.some((o) => o.available) ? offers.filter((o) => o.available) : offers;
+    if (!pool.length) return null;
+    const lowest = pool.reduce((a, b) => (Number.parseFloat(b.amount) < Number.parseFloat(a.amount) ? b : a));
+    return formatMoney(lowest.amount, lowest.currency);
+  }, [packageOffers]);
 
   const price = useMemo(() => {
     if (isCustomUpload) {
@@ -291,9 +319,9 @@ export function ProductConfigurator({
   const checkoutDisabledForCalendly = isDropoff && !!calendlyUrl && !calendlyBooked;
 
   if (isCustomUpload) {
-    // Each package must map to its own Shopify variant; otherwise the order would carry the wrong price.
-    const setupVariantMissing = Boolean(setup) && !findVariantForCustomizerSetup(product.variants, setup!);
-    if (setupVariantMissing) {
+    // Each package must map to its own orderable Shopify variant; otherwise the order would carry the wrong price.
+    const setupVariantMissing = Boolean(setup) && (!variant || !variant.availableForSale);
+    if (setup && !variant) {
       console.warn(`[product/${product.handle}] No Shopify variant matches setup "${setup}"; checkout disabled.`);
     }
     const checkoutReady =
@@ -310,8 +338,10 @@ export function ProductConfigurator({
       <div>
         <CustomVisorConfigurator
           title={product.title}
-          price={price}
-          engravingPrice={engravingPrice}
+          startingPrice={startingPrice}
+          packageOffers={packageOffers}
+          discountEnabled={engravingDiscountEnabled}
+          engravingPrice={orderingUnavailable ? null : engravingPrice}
           fulfillment={fulfillmentChoice}
           onFulfillmentChange={onFulfillmentChange}
           selectedVisorId={selectedVisorId}
@@ -358,14 +388,14 @@ export function ProductConfigurator({
             {product.title}
           </h1>
           <div className="mt-6">
-            {engravingPrice &&
+            {orderingUnavailable ? null : engravingPrice &&
             (fulfillment === "vyzr_supplies_visor" || engravingPrice.showDiscount) ? (
               <OrderPriceBreakdown
                 engravingBase={engravingPrice.base}
                 engravingDiscounted={engravingPrice.discounted}
                 currency={engravingPrice.currency}
                 showEngravingDiscount={engravingPrice.showDiscount}
-                visor={fulfillment === "vyzr_supplies_visor" ? selectedVisor : null}
+                visorSeparate={fulfillment === "vyzr_supplies_visor"}
               />
             ) : (
               <p className="text-2xl font-light text-foreground">{price}</p>
@@ -373,16 +403,12 @@ export function ProductConfigurator({
           </div>
 
           <div className="mt-8 space-y-8">
-            <VisorFulfillmentPicker value={fulfillment} onChange={onFulfillmentChange} />
+            <VisorFulfillmentPicker value={fulfillment} onChange={onFulfillmentChange} showDiscount={engravingDiscountEnabled} />
             <div className="border-t border-black/10 pt-8 dark:border-white/10">
               <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-foreground">
                 {t("visorSelectLabel")}
               </p>
-              <HelmetPicker
-                value={selectedVisorId}
-                onChange={onSelectedVisorIdChange}
-                showPrices={fulfillment === "vyzr_supplies_visor"}
-              />
+              <HelmetPicker value={selectedVisorId} onChange={onSelectedVisorIdChange} />
               {fulfillment === "vyzr_supplies_visor" && selectedVisor ? (
                 <label className="mt-5 flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-foreground">
                   <input
