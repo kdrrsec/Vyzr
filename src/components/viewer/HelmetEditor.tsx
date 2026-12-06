@@ -69,6 +69,8 @@ function Helmet({ texture }: { texture: THREE.CanvasTexture }) {
 }
 
 const CAMERA_TARGET_Y = -0.35;
+/** Polar angle limit (0 = from above, 90° = eye level): about 14° below eye level at most. */
+const MAX_POLAR_ANGLE = THREE.MathUtils.degToRad(104);
 
 function Camera({ slot, controlsRef }: { slot: VisorSlotId; controlsRef: React.MutableRefObject<OrbitControlsImpl | null> }) {
   const { camera } = useThree();
@@ -84,6 +86,8 @@ function Camera({ slot, controlsRef }: { slot: VisorSlotId; controlsRef: React.M
       enablePan={false}
       minDistance={3.5}
       maxDistance={8}
+      // Stop just below eye level so customers can't orbit underneath and look up into the helmet.
+      maxPolarAngle={MAX_POLAR_ANGLE}
       target={[0, CAMERA_TARGET_Y, 0]}
     />
   );
