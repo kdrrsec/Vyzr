@@ -63,7 +63,7 @@ export async function Hero() {
         />
 
         {/* Content */}
-        <div className="absolute inset-x-0 bottom-0 z-10 mx-auto w-full max-w-7xl px-5 pb-14 pt-20 sm:px-8 md:pb-20 lg:px-10">
+        <div className="absolute inset-x-0 bottom-0 z-10 mx-auto w-full max-w-[90rem] px-4 pb-12 pt-20 sm:px-8 md:pb-16 lg:px-20">
           <div className="max-w-2xl text-left">
             {/* Eyebrow */}
             <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-accent">
